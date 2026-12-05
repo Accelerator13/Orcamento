@@ -637,15 +637,9 @@ function carregarRascunho() {
     ultimoCnpjBuscado = somenteDigitos(rascunho.cnpj);
 
     tbody.innerHTML = "";
-<<<<<<< HEAD
     const itens = (Array.isArray(rascunho.itens) ? rascunho.itens : []).filter(i => i && typeof i === "object");
     if (itens.length > 0) {
       itens.forEach(i => adicionarNovaLinha(String(i.nome ?? ""), i.qtd || 1, String(i.valor ?? "0,00"), String(i.obs ?? "")));
-=======
-    const itens = Array.isArray(rascunho.itens) ? rascunho.itens : [];
-    if (itens.length > 0) {
-      itens.forEach(i => adicionarNovaLinha(i.nome || "", i.qtd || 1, i.valor || "0,00", i.obs || ""));
->>>>>>> 6a2b1f8bd755708df6f81c5477e99dd929b901b9
     } else {
       adicionarNovaLinha();
     }
@@ -1334,10 +1328,6 @@ async function gerarTextoComIA() {
     });
 
     let data = {};
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> 6a2b1f8bd755708df6f81c5477e99dd929b901b9
     let respostaDoNossoServidor = true;
     try { data = await response.json(); } catch { respostaDoNossoServidor = false; }
 
@@ -1362,22 +1352,6 @@ async function gerarTextoComIA() {
       return;
     }
 
-<<<<<<< HEAD
-=======
-=======
-    try { data = await response.json(); } catch { /* resposta não era JSON */ }
-
-    if (!response.ok || data.erro) {
-      console.error("Erro do gerador de IA:", response.status, data.erro);
-      campoResultado.value = `Erro: ${data.erro || `falha desconhecida (HTTP ${response.status})`}`;
-      if (response.status === 500 && /GEMINI_API_KEY/.test(data.erro || "")) {
-        campoResultado.value += "\n\nConfigure a GEMINI_API_KEY no arquivo .env e reinicie o servidor.";
-      }
-      return;
-    }
-
->>>>>>> 4e19b4011610f8d581121b13faf1d541dd80c00d
->>>>>>> 6a2b1f8bd755708df6f81c5477e99dd929b901b9
     campoResultado.value = data.texto || "A IA não retornou texto. Tente novamente.";
   } catch (error) {
     console.error("Erro ao conectar com o servidor:", error);
