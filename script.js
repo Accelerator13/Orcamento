@@ -1328,6 +1328,7 @@ async function gerarTextoComIA() {
     });
 
     let data = {};
+<<<<<<< HEAD
     let respostaDoNossoServidor = true;
     try { data = await response.json(); } catch { respostaDoNossoServidor = false; }
 
@@ -1352,6 +1353,19 @@ async function gerarTextoComIA() {
       return;
     }
 
+=======
+    try { data = await response.json(); } catch { /* resposta não era JSON */ }
+
+    if (!response.ok || data.erro) {
+      console.error("Erro do gerador de IA:", response.status, data.erro);
+      campoResultado.value = `Erro: ${data.erro || `falha desconhecida (HTTP ${response.status})`}`;
+      if (response.status === 500 && /GEMINI_API_KEY/.test(data.erro || "")) {
+        campoResultado.value += "\n\nConfigure a GEMINI_API_KEY no arquivo .env e reinicie o servidor.";
+      }
+      return;
+    }
+
+>>>>>>> 4e19b4011610f8d581121b13faf1d541dd80c00d
     campoResultado.value = data.texto || "A IA não retornou texto. Tente novamente.";
   } catch (error) {
     console.error("Erro ao conectar com o servidor:", error);
