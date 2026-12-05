@@ -1,0 +1,26 @@
+# Configuração para publicar o sistema na Netlify.
+# - O site em si é a pasta "public".
+# - O Gerador IA roda como Netlify Function (pasta netlify/functions).
+# - Cadastre GEMINI_API_KEY em: Site configuration → Environment variables.
+
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+  command = "echo 'Sem etapa de build: site estático + função'"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Mesmo endereço usado pelo navegador quando roda com "npm start"
+[[redirects]]
+  from = "/api/gerar-mensagem"
+  to = "/.netlify/functions/gerar-mensagem"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"

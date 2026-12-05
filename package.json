@@ -1,16 +1,17 @@
 {
   "name": "orcamento",
-  "version": "1.0.0",
-  "description": "Sistema interno de geração de orçamentos da Online Shopping, com busca de CNPJ, histórico, catálogo de produtos e gerador de mensagens com IA.",
+  "version": "2.0.0",
+  "description": "Sistema de orçamentos para loja de informática: catálogo com estoque, CRM (CNPJ/CPF), histórico com dashboard, PDF, WhatsApp e gerador de mensagens com IA (Gemini).",
   "private": true,
   "license": "UNLICENSED",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "dev": "node --watch server.js",
     "test": "node --test"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "cors": "^2.8.6",

@@ -1,0 +1,165 @@
+# 🧾 Sistema de Orçamentos — Online Shopping
+
+Sistema web criado para resolver um problema real da equipe de vendas da **Online Shopping**, loja de informática em Uberlândia-MG. Antes, os orçamentos eram montados à mão. Agora o vendedor monta, imprime, gera PDF e envia pelo WhatsApp em poucos segundos, e o sistema guarda o histórico de vendas.
+
+> 🔗 **Demonstração online:** `https://SEU-SITE.netlify.app/?demo=1` *(troque pelo endereço depois de publicar; veja [Publicar na Netlify](#-publicar-na-netlify))*
+
+![Demonstração do sistema](docs/img/demonstracao.gif)
+
+---
+
+## ✨ Funcionalidades
+
+**Orçamento**
+- Busca de produtos no catálogo enquanto digita, com as palavras em qualquer ordem ("fury 16" encontra "Kingston Fury Beast 16GB")
+- **Estoque integrado:** produto sem estoque entra como *Sob encomenda* e a linha fica em vermelho
+- Cálculo automático de subtotal, desconto (com trava de 20%), parcelamento e acréscimo do cartão
+- **Validade da proposta** (padrão de 3 dias), impressa no orçamento e enviada no WhatsApp
+- Numeração automática (ORC-001, ORC-002...) sem repetir códigos
+- Tudo é salvo automaticamente: fechar a aba não perde o orçamento
+
+**Cliente**
+- **CNPJ ou CPF**, com máscara e validação dos dígitos verificadores
+- CNPJ consultado na Receita Federal ([BrasilAPI](https://brasilapi.com.br)) e preenchido sozinho
+- **CRM:** o cliente fica salvo e pode ser encontrado depois pelo **nome** ou pelo documento
+
+**Saída**
+- 📄 **PDF direto**, sem campos de formulário nem botões; no celular, abre o menu de compartilhar
+- 🖨️ Impressão em **A4** ou **cupom térmico de 80 mm**
+- 💬 Resumo pronto para o **WhatsApp do cliente**
+
+**Gestão**
+- Dashboard com faturamento, ticket médio e taxa de conversão
+- Histórico com status (pendente, aprovado, cancelado), alerta de orçamento parado há mais de 3 dias, aviso de validade vencida e botão de **cobrança pelo WhatsApp**
+- **Duplicar orçamento:** cria um novo a partir de um antigo, com número e validade novos
+- Catálogo editável, com **importação e exportação de planilha CSV** (integração com o controle de estoque)
+- Backup completo em JSON, com **lembrete automático** quando passa de 7 dias sem backup
+
+**Extras**
+- 🤖 Gerador de mensagens de venda com IA (Google Gemini). A chave fica no servidor, nunca no navegador.
+- 🌙 Modo escuro (o PDF e a impressão sempre saem claros)
+- 📱 Layout adaptado para celular
+- 🧪 Modo demonstração com dados fictícios (`?demo=1`)
+
+## 📸 Telas
+
+| Orçamento | PDF gerado |
+|---|---|
+| ![Tela de orçamento](docs/img/orcamento.png) | ![PDF gerado](docs/img/pdf.png) |
+
+| Painel de gestão | Catálogo com estoque |
+|---|---|
+| ![Painel](docs/img/painel.png) | ![Catálogo](docs/img/catalogo.png) |
+
+| Modo escuro | Celular |
+|---|---|
+| ![Modo escuro](docs/img/modo-escuro.png) | ![Celular](docs/img/celular.png) |
+
+## 🛠️ Tecnologias
+
+- **Front-end:** HTML, CSS e JavaScript puro (sem framework), organizado em módulos por responsabilidade
+- **Back-end:** Node.js + Express (servidor local) e Netlify Functions (produção)
+- **APIs:** Google Gemini (IA), BrasilAPI (CNPJ), WhatsApp (link `api.whatsapp.com`)
+- **PDF:** html2pdf.js, carregado só quando o botão é usado
+- **Testes:** `node:test` (servidor, lógica da IA e função da Netlify)
+- **Armazenamento:** `localStorage` do navegador, com backup/restauração em JSON
+
+## 🚀 Como rodar no seu computador
+
+Pré-requisito: [Node.js](https://nodejs.org) 20 ou mais recente.
+
+```bash
+git clone https://github.com/Accelerator13/Orcamento.git
+cd Orcamento
+npm install
+cp .env.example .env      # no Windows: copy .env.example .env
+```
+
+Edite o `.env` e coloque sua chave do Gemini (crie uma em [aistudio.google.com/apikey](https://aistudio.google.com/apikey)):
+
+```
+GEMINI_API_KEY=sua_chave_aqui
+```
+
+Depois:
+
+```bash
+npm start
+```
+
+Acesse **http://localhost:3000**. Para ver com dados de exemplo: **http://localhost:3000/?demo=1**
+
+> 💡 Sem a chave do Gemini, ou abrindo o `public/index.html` direto, tudo funciona, **menos** o Gerador IA.
+
+### Testes
+
+```bash
+npm test
+```
+
+## 🌐 Publicar na Netlify
+
+O projeto já vem configurado (`netlify.toml`): o site é a pasta `public/`, e o Gerador IA roda como função serverless.
+
+1. Em [app.netlify.com](https://app.netlify.com), clique em **Add new site → Import an existing project** e escolha este repositório do GitHub.
+2. Não mude nada nas configurações de build (o `netlify.toml` cuida disso).
+3. Em **Site configuration → Environment variables**, crie `GEMINI_API_KEY` com a sua chave.
+4. Faça o deploy e acesse `https://seu-site.netlify.app/?demo=1`.
+
+## 📑 Importar o catálogo de uma planilha
+
+No painel, em **Gerenciar Catálogo → Importar planilha (CSV)**. Colunas aceitas (com ou sem cabeçalho, separador `;` ou `,`):
+
+```csv
+nome;preco;estoque
+SSD Kingston NV2 1TB;389,90;8
+Monitor 24" IPS;699,00;0
+```
+
+Produtos com o mesmo nome são **atualizados** (preço e estoque); os demais são **adicionados**. Arquivos salvos pelo Excel com acentos funcionam normalmente.
+
+## 📁 Estrutura
+
+```
+├── public/              → o site (o que o navegador recebe)
+│   ├── index.html
+│   ├── style.css
+│   ├── logo.png
+│   └── js/
+│       ├── config.js      constantes (formas de pagamento, limites, catálogo padrão)
+│       ├── utils.js       armazenamento, formatação de moeda, telefone, download
+│       ├── dados.js       catálogo, estoque e CRM
+│       ├── cliente.js     CNPJ/CPF, BrasilAPI e busca de clientes
+│       ├── orcamento.js   linhas de produto, cálculos e busca no catálogo
+│       ├── historico.js   rascunho, numeração, validade e histórico
+│       ├── impressao.js   impressão A4 / cupom 80 mm
+│       ├── pdf.js         geração do PDF
+│       ├── gestao.js      painel: dashboard, histórico, catálogo e CRM
+│       ├── backup.js      backup JSON, lembrete e planilha CSV
+│       ├── demo.js        modo demonstração
+│       ├── acoes.js       WhatsApp, logo, tema e limpar tela
+│       ├── ia.js          tela do Gerador IA
+│       └── app.js         eventos gerais e inicialização
+├── lib/gerar-mensagem.js  lógica da IA (usada pelo servidor e pela Netlify)
+├── netlify/functions/     função serverless da IA
+├── server.js              servidor local (Express)
+├── server.test.js         testes automatizados
+└── netlify.toml           configuração de deploy
+```
+
+## 🔒 Segurança
+
+- A chave da IA fica só no servidor (`.env` local ou variável de ambiente na Netlify)
+- Limite de 10 pedidos por minuto por IP no servidor local
+- Todo texto vindo do usuário ou de backups é escapado antes de ir para a tela (proteção contra XSS)
+- O servidor expõe apenas a pasta `public/`
+
+## 🗺️ Próximos passos
+
+- [ ] Banco de dados na nuvem (ex.: Supabase) para compartilhar histórico e catálogo entre vendedores
+- [ ] Login por vendedor e relatório de vendas por pessoa
+- [ ] Migração para React + TypeScript
+
+---
+
+Desenvolvido por **Alexandre Pereira de Paula** · [LinkedIn](https://linkedin.com/in/alexandre-pereira1318xd) · [GitHub](https://github.com/Accelerator13)
