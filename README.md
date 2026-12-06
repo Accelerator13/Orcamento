@@ -4,7 +4,9 @@
 
 Sistema web criado para resolver um problema real da equipe de vendas da **Online Shopping**, loja de informática em Uberlândia-MG. Antes, os orçamentos eram montados à mão. Agora o vendedor monta, imprime, gera PDF e envia pelo WhatsApp em poucos segundos, e o sistema guarda o histórico de vendas.
 
-> 🔗 **Demonstração online:** `https://SEU-SITE.netlify.app/?demo=1` *(troque pelo endereço depois de publicar; veja [Publicar na Netlify](#-publicar-na-netlify))*
+### 🔗 [Ver demonstração online](https://orcamentoonlineshopping.netlify.app/?demo=1)
+
+> Abre com produtos, clientes e orçamentos **fictícios** para você testar à vontade. Os dados ficam só no seu navegador. Para usar do zero, abra [orcamentoonlineshopping.netlify.app](https://orcamentoonlineshopping.netlify.app/).
 
 ![Demonstração do sistema](docs/img/demonstracao.gif)
 
