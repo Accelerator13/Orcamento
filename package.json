@@ -1,6 +1,6 @@
 {
   "name": "orcamento",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Sistema de orçamentos para loja de informática: catálogo com estoque, CRM (CNPJ/CPF), histórico com dashboard, PDF, WhatsApp e gerador de mensagens com IA (Gemini).",
   "private": true,
   "license": "UNLICENSED",
@@ -8,7 +8,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test server.test.js",
+    "test:e2e": "node --test tests/e2e.test.js",
+    "test:all": "npm test && npm run test:e2e"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -17,5 +19,8 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

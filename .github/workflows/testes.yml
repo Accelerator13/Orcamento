@@ -1,0 +1,32 @@
+# Roda todos os testes automaticamente a cada push e pull request.
+# O resultado aparece na aba "Actions" do GitHub e no selo do README.
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Instalar o navegador dos testes
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes do servidor e da IA
+        run: npm test
+
+      - name: Testes de ponta a ponta (navegador)
+        run: npm run test:e2e

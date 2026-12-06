@@ -77,6 +77,7 @@ function calcular() {
   }
 
   document.getElementById("total-display").textContent = formatarMoeda(totalGeral);
+  atualizarPainelMargem(subtotalGeral - totalDesconto);
   salvarEstadoAtualNoLocalStorage();
 }
 
@@ -124,6 +125,7 @@ function gerenciarAutocompletar(divEditavel) {
       divEditavel.textContent = produto.nome;
       const linha = divEditavel.closest("tr");
       linha.querySelector(".valor-unitario").value = formatarNumeroBR(produto.preco);
+      definirCustoDaLinha(linha, produto.custo);
       // Integração com o estoque: sem estoque = "Sob encomenda" (fica vermelho
       // e entra na regra de prazo/devolução das observações gerais)
       const inputObs = linha.querySelector(".prod-obs");
@@ -147,7 +149,22 @@ function gerenciarAutocompletar(divEditavel) {
 // ==========================================================================
 // LINHAS DE PRODUTO
 // ==========================================================================
-function adicionarNovaLinha(nome = "", qtd = 1, valor = "0,00", obs = "") {
+// O custo (preço de compra) fica guardado na própria linha, invisível: serve
+// só para o painel de margem e nunca vai para impressão, PDF ou WhatsApp.
+function definirCustoDaLinha(linha, custo) {
+  const n = parseFloat(custo);
+  if (Number.isFinite(n) && n >= 0) linha.dataset.custo = n.toFixed(2);
+  else delete linha.dataset.custo;
+}
+
+// Quando o vendedor digita o nome à mão, procura o custo no catálogo pelo nome exato
+function atualizarCustoPeloNome(linha) {
+  const nome = linha.querySelector(".prod-nome").textContent.trim().toLowerCase();
+  const produto = nome ? obterCatalogo().find(p => p.nome.trim().toLowerCase() === nome) : null;
+  definirCustoDaLinha(linha, produto ? produto.custo : undefined);
+}
+
+function adicionarNovaLinha(nome = "", qtd = 1, valor = "0,00", obs = "", custo) {
   const tbody = document.getElementById("tabela-produtos");
   const novaLinha = document.createElement("tr");
 
@@ -167,7 +184,7 @@ function adicionarNovaLinha(nome = "", qtd = 1, valor = "0,00", obs = "") {
   `;
 
   const divNome = novaLinha.querySelector(".prod-nome");
-  divNome.addEventListener("input", () => { gerenciarAutocompletar(divNome); calcular(); });
+  divNome.addEventListener("input", () => { atualizarCustoPeloNome(novaLinha); gerenciarAutocompletar(divNome); calcular(); });
   // Enter não deve criar quebra de linha dentro do nome (ela some ao salvar)
   divNome.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); esconderAutocompletar(); divNome.blur(); }
@@ -190,6 +207,8 @@ function adicionarNovaLinha(nome = "", qtd = 1, valor = "0,00", obs = "") {
     else alert("O orçamento precisa de ao menos 1 item.");
   });
 
+  if (custo !== undefined && custo !== null && custo !== "") definirCustoDaLinha(novaLinha, custo);
+  else if (nome) atualizarCustoPeloNome(novaLinha);
   tbody.appendChild(novaLinha);
   calcular();
   return novaLinha;

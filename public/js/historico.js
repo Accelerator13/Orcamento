@@ -49,7 +49,9 @@ function salvarEstadoAtualNoLocalStorage() {
     const qtd = linha.querySelector(".qtd-input").value;
     const valor = linha.querySelector(".valor-unitario").value;
     const obs = linha.querySelector(".prod-obs").value;
-    if (nome || obs || valor !== "0,00" || qtd !== "1") itens.push({ nome, qtd, valor, obs });
+    const item = { nome, qtd, valor, obs };
+    if (linha.dataset.custo !== undefined) item.custo = linha.dataset.custo;
+    if (nome || obs || valor !== "0,00" || qtd !== "1") itens.push(item);
   });
 
   const rascunho = {
@@ -125,7 +127,7 @@ function carregarRascunho() {
     tbody.innerHTML = "";
     const itens = (Array.isArray(rascunho.itens) ? rascunho.itens : []).filter(i => i && typeof i === "object");
     if (itens.length > 0) {
-      itens.forEach(i => adicionarNovaLinha(String(i.nome ?? ""), i.qtd || 1, String(i.valor ?? "0,00"), String(i.obs ?? "")));
+      itens.forEach(i => adicionarNovaLinha(String(i.nome ?? ""), i.qtd || 1, String(i.valor ?? "0,00"), String(i.obs ?? ""), i.custo));
     } else {
       adicionarNovaLinha();
     }

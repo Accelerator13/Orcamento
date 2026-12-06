@@ -12,6 +12,13 @@ function lerEstoque(p) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+// Preço de custo é opcional: null = não cadastrado
+function lerCusto(p) {
+  if (!p || p.custo === undefined || p.custo === null || p.custo === "") return null;
+  const n = parseFloat(p.custo);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 function textoEstoque(p) {
   const e = lerEstoque(p);
   if (e === null) return "";

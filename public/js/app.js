@@ -5,16 +5,25 @@ document.addEventListener("keydown", evento => {
   if (evento.key === "Escape") {
     esconderAutocompletar();
     esconderSugestoesCliente();
-    fecharModalGestao();
-    fecharGeradorIA();
+    fecharMenuKits();
+    // Fecha só a janela de cima (ex.: o motivo de perda aberto sobre o painel)
+    const aberta = ORDEM_MODAIS.find(id => document.getElementById(id).style.display === "block");
+    if (aberta) fecharModalPorId(aberta);
   }
 });
+
+// Da janela "de cima" para a "de baixo"
+const ORDEM_MODAIS = ["modal-motivo", "modal-atalhos", "modal-montador", "modal-ia", "modal-gestao"];
+
+function fecharModalPorId(id) {
+  if (id === "modal-motivo") fecharModalMotivo(false);
+  else fecharModal(id);
+}
 
 document.querySelectorAll(".modal").forEach(modal => {
   modal.addEventListener("click", evento => {
     if (evento.target !== modal) return;
-    if (modal.id === "modal-gestao") fecharModalGestao();
-    if (modal.id === "modal-ia") fecharGeradorIA();
+    fecharModalPorId(modal.id);
   });
 });
 
@@ -42,9 +51,15 @@ function inicializar() {
   aplicarLayoutImpressao(lerTexto("orc_layout_impressao") === "cupom" ? "cupom" : "a4");
   carregarDadosDaLoja();
   obterCatalogo();
+  obterKits();
   iniciarModoDemoPelaURL();
+  if (lerTexto("orc_margem_visivel") === "1") {
+    document.getElementById("margem-conteudo").style.display = "block";
+    document.getElementById("btn-margem").setAttribute("aria-expanded", "true");
+  }
   carregarRascunho();
   verificarLembreteBackup();
+  verificarAvisoCobranca();
 }
 
 inicializar();

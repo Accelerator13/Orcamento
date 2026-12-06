@@ -38,8 +38,9 @@ function mudarAbaGestao(idAba) {
   document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active-content", c.id === idAba));
 
   if (idAba === 'tab-dash') { atualizarDashboard(); renderizarHistorico(); }
-  if (idAba === 'tab-catalogo') { renderizarCatalogo(); }
+  if (idAba === 'tab-catalogo') { preencherSelectCategoriaCadastro(); renderizarCatalogo(); }
   if (idAba === 'tab-crm') { renderizarCRM(); }
+  if (idAba === 'tab-relatorios') { renderizarRelatorios(); }
 }
 
 function atualizarDashboard() {
@@ -69,7 +70,8 @@ function renderizarHistorico() {
   const filtrados = historico
     .map((orc, idx) => ({ orc, idx }))
     .filter(({ orc }) => String(orc.numero ?? '').toLowerCase().includes(busca) ||
-                         String(orc.cliente ?? '').toLowerCase().includes(busca));
+                         String(orc.cliente ?? '').toLowerCase().includes(busca))
+    .filter(({ orc }) => !document.getElementById("filtro-cobrar").checked || precisaCobrar(orc));
 
   if (!filtrados.length) { corpo.innerHTML = `<tr><td colspan="6" class="center">Nenhum registro encontrado.</td></tr>`; return; }
 
@@ -113,6 +115,7 @@ function renderizarHistorico() {
           <option value="${STATUS.APROVADO}" ${orc.status === STATUS.APROVADO ? 'selected' : ''}>${STATUS.APROVADO}</option>
           <option value="${STATUS.CANCELADO}" ${orc.status === STATUS.CANCELADO ? 'selected' : ''}>${STATUS.CANCELADO}</option>
         </select>
+        ${orc.status === STATUS.CANCELADO && orc.motivoPerda ? `<br><small class="motivo-perda">Motivo: ${escapeHTML(orc.motivoPerda)}</small>` : ""}
       </td>
       <td>
         <div style="display:flex; gap:4px;">
@@ -176,9 +179,12 @@ function mudarStatusOrcamento(idx, status) {
   const h = obterHistorico();
   if (!h[idx] || !Object.values(STATUS).includes(status)) return;
   h[idx].status = status;
+  if (status !== STATUS.CANCELADO) delete h[idx].motivoPerda;
   salvarHistorico(h);
   atualizarDashboard();
   renderizarHistorico();
+  verificarAvisoCobranca();
+  if (status === STATUS.CANCELADO) pedirMotivoPerda(idx);
 }
 
 function restaurarOrcamentoDoHistorico(idx) {
@@ -214,27 +220,52 @@ function deletarDoHistorico(idx) {
   salvarHistorico(h);
   atualizarDashboard();
   renderizarHistorico();
+  verificarAvisoCobranca();
 }
 
 // ==========================================================================
 // GERENCIADOR DO CATÁLOGO DE PRODUTOS
 // ==========================================================================
+// <option>s de categoria. "Automática" mostra o que o sistema detectou pelo nome.
+function opcoesCategoria(produto) {
+  const detectada = detectarCategoria(produto ? produto.nome : "");
+  const atual = produto && CATEGORIAS_PECA[produto.categoria] ? produto.categoria : "";
+  let html = `<option value="" ${atual ? "" : "selected"}>Auto: ${escapeHTML(CATEGORIAS_PECA[detectada])}</option>`;
+  for (const [valor, nome] of Object.entries(CATEGORIAS_PECA)) {
+    html += `<option value="${valor}" ${atual === valor ? "selected" : ""}>${escapeHTML(nome)}</option>`;
+  }
+  return html;
+}
+
 function renderizarCatalogo() {
   const corpo = document.getElementById("lista-catalogo-corpo"); corpo.innerHTML = "";
   const cat = obterCatalogo();
-  if (!cat.length) { corpo.innerHTML = `<tr><td colspan="4" class="center">O catálogo está vazio.</td></tr>`; return; }
+  if (!cat.length) { corpo.innerHTML = `<tr><td colspan="6" class="center">O catálogo está vazio.</td></tr>`; return; }
 
   cat.forEach((p, idx) => {
     const estoque = lerEstoque(p);
+    const custo = lerCusto(p);
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><input type="text" value="${escapeHTML(p.nome)}" aria-label="Nome do produto" style="width:100%; border:none; background:transparent;" onchange="editarProdutoNoCatalogo(${idx}, 'nome', this)"></td>
-      <td class="right">R$ <input type="text" value="${formatarNumeroBR(p.preco)}" aria-label="Preço do produto" inputmode="numeric" class="right" style="width:100px; border:none; background:transparent;" oninput="aplicarMascaraDinheiro(this)" onchange="editarProdutoNoCatalogo(${idx}, 'preco', this)"></td>
+      <td><select class="select-categoria" aria-label="Categoria do produto" onchange="editarProdutoNoCatalogo(${idx}, 'categoria', this)">${opcoesCategoria(p)}</select></td>
+      <td class="right">R$ <input type="text" value="${custo === null ? "" : formatarNumeroBR(custo)}" placeholder="—" aria-label="Preço de custo" inputmode="numeric" class="right" style="width:85px; border:none; background:transparent;" oninput="if (this.value) aplicarMascaraDinheiro(this)" onchange="editarProdutoNoCatalogo(${idx}, 'custo', this)"></td>
+      <td class="right">R$ <input type="text" value="${formatarNumeroBR(p.preco)}" aria-label="Preço do produto" inputmode="numeric" class="right" style="width:95px; border:none; background:transparent;" oninput="aplicarMascaraDinheiro(this)" onchange="editarProdutoNoCatalogo(${idx}, 'preco', this)"></td>
       <td class="center"><input type="number" min="0" step="1" value="${estoque === null ? "" : estoque}" placeholder="—" aria-label="Estoque do produto" class="center input-estoque-tabela ${estoque === 0 ? "sem-estoque" : ""}" onchange="editarProdutoNoCatalogo(${idx}, 'estoque', this)"></td>
       <td class="center"><button type="button" class="btn btn-remove" onclick="removerProdutoDoCatalogo(${idx})">✕ Remover</button></td>
     `;
     corpo.appendChild(tr);
   });
+}
+
+function preencherSelectCategoriaCadastro() {
+  const select = document.getElementById("cad-prod-categoria");
+  if (select.options.length > 1) return;
+  for (const [valor, nome] of Object.entries(CATEGORIAS_PECA)) {
+    const op = document.createElement("option");
+    op.value = valor; op.textContent = nome;
+    select.appendChild(op);
+  }
 }
 
 function adicionarProdutoAoCatalogo() {
@@ -243,16 +274,21 @@ function adicionarProdutoAoCatalogo() {
   if (!nome || preco <= 0) { alert("Informe a descrição e um preço maior que zero!"); return; }
 
   const campoEstoque = document.getElementById("cad-prod-estoque");
+  const campoCusto = document.getElementById("cad-prod-custo");
+  const campoCategoria = document.getElementById("cad-prod-categoria");
   const produto = { nome, preco: preco.toFixed(2) };
   if (campoEstoque.value !== "") produto.estoque = Math.max(0, parseInt(campoEstoque.value, 10) || 0);
+  if (campoCusto.value.trim()) produto.custo = lerMoedaBR(campoCusto.value).toFixed(2);
+  if (campoCategoria.value) produto.categoria = campoCategoria.value;
+  if (produto.custo !== undefined && Number(produto.custo) > preco &&
+      !confirm("O custo está maior que o preço de venda. Salvar mesmo assim?")) return;
 
   const cat = obterCatalogo();
   cat.push(produto);
   salvarCatalogo(cat);
 
-  document.getElementById("cad-prod-nome").value = "";
-  document.getElementById("cad-prod-preco").value = "";
-  campoEstoque.value = "";
+  ["cad-prod-nome", "cad-prod-preco", "cad-prod-estoque", "cad-prod-custo", "cad-prod-categoria"]
+    .forEach(id => { document.getElementById(id).value = ""; });
   renderizarCatalogo();
 }
 
@@ -265,12 +301,19 @@ function editarProdutoNoCatalogo(idx, campo, input) {
     cat[idx].nome = nome;
   } else if (campo === 'preco') {
     cat[idx].preco = lerMoedaBR(input.value).toFixed(2);
+  } else if (campo === 'custo') {
+    if (!input.value.trim()) delete cat[idx].custo;
+    else cat[idx].custo = lerMoedaBR(input.value).toFixed(2);
+  } else if (campo === 'categoria') {
+    if (input.value) cat[idx].categoria = input.value; else delete cat[idx].categoria;
   } else if (campo === 'estoque') {
     if (input.value === "") delete cat[idx].estoque;
     else cat[idx].estoque = Math.max(0, parseInt(input.value, 10) || 0);
     input.classList.toggle("sem-estoque", cat[idx].estoque === 0);
   }
   salvarCatalogo(cat);
+  // Nome mudou: atualiza o "Auto: ..." da categoria
+  if (campo === 'nome') renderizarCatalogo();
 }
 
 function removerProdutoDoCatalogo(idx) {

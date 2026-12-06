@@ -6,7 +6,10 @@
   <meta name="description" content="Sistema de orçamentos para loja de informática: catálogo, CRM, histórico, PDF, WhatsApp e gerador de mensagens com IA.">
   <meta name="robots" content="noindex, nofollow">
   <title>Sistema de Orçamentos - Online Shopping</title>
-  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icone-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2b6cb0">
   <link rel="stylesheet" href="style.css">
   <!-- Tamanho da página na impressão (A4 ou cupom 80mm), trocado pelo js/impressao.js -->
   <style id="estilo-pagina-impressao">@media print { @page { size: A4; margin: 10mm 12mm; } }</style>
@@ -19,6 +22,8 @@
       <button type="button" class="btn btn-gray" onclick="limparOrcamento()" aria-label="Limpar orçamento atual">🗑️ Limpar Tela</button>
       <button type="button" class="btn btn-gray" onclick="abrirModalGestao()" aria-label="Abrir painel de gestão avançada">⚙️ Painel de Gestão Avançada</button>
       <button type="button" class="btn btn-blue" onclick="abrirGeradorIA()" aria-label="Abrir gerador de mensagens com IA">🤖 Gerador IA</button>
+      <button type="button" class="btn btn-gray" onclick="abrirMontador()" aria-label="Abrir montador de PC">🖥️ Montador de PC</button>
+      <button type="button" class="btn btn-gray btn-icone" onclick="abrirAjudaAtalhos()" aria-label="Ver atalhos de teclado" title="Atalhos de teclado (?)">⌨️</button>
     </div>
     <div class="topbar-right">
       <button type="button" id="btn-layout-print" class="btn btn-gray" onclick="alternarLayoutImpressao()" aria-label="Alternar layout de impressão">📄 Layout: A4</button>
@@ -32,6 +37,12 @@
     <span id="aviso-backup-texto"></span>
     <button type="button" class="btn btn-blue" onclick="exportarBackupCompleto()">📥 Fazer backup agora</button>
     <button type="button" class="btn btn-gray" onclick="adiarAvisoBackup()">Lembrar amanhã</button>
+  </div>
+
+  <div id="aviso-cobranca" class="aviso-backup aviso-cobranca no-print" role="status" style="display: none;">
+    <span id="aviso-cobranca-texto"></span>
+    <button type="button" class="btn btn-blue" onclick="abrirListaCobranca()">📣 Ver quem cobrar</button>
+    <button type="button" class="btn btn-gray" onclick="dispensarAvisoCobranca()">Hoje não</button>
   </div>
 
   <div id="aviso-demo" class="aviso-backup aviso-demo no-print" role="status" style="display: none;">
@@ -163,7 +174,18 @@
       </tfoot>
     </table>
 
-    <button type="button" id="btn-adicionar-produto" class="btn-add no-print" onclick="adicionarNovaLinha()">+ Adicionar Item ao Orçamento</button>
+    <div class="linha-acoes-itens no-print">
+      <button type="button" id="btn-adicionar-produto" class="btn-add" onclick="adicionarNovaLinha()" title="Atalho: Ctrl + Enter">+ Adicionar Item ao Orçamento</button>
+      <div class="kits-wrapper">
+        <button type="button" id="btn-kits" class="btn-add btn-kits" onclick="alternarMenuKits()" aria-haspopup="true" aria-expanded="false" title="Atalho: Alt + K">📦 Kits prontos</button>
+        <div id="menu-kits" class="menu-kits" role="menu" style="display: none;"></div>
+      </div>
+    </div>
+
+    <div id="painel-margem" class="painel-margem no-print">
+      <button type="button" id="btn-margem" class="btn-margem" onclick="alternarPainelMargem()" aria-expanded="false">💼 Margem <small>(só você vê)</small></button>
+      <div id="margem-conteudo" class="margem-conteudo" style="display: none;"></div>
+    </div>
 
     <div class="desconto-row no-print">
       <label for="tipo-desconto">Dar Desconto:</label>
@@ -205,6 +227,7 @@
           <button type="button" class="tab-btn active" data-aba="tab-dash" role="tab" onclick="mudarAbaGestao('tab-dash')">📈 Dashboard & Histórico</button>
           <button type="button" class="tab-btn" data-aba="tab-catalogo" role="tab" onclick="mudarAbaGestao('tab-catalogo')">📦 Gerenciar Catálogo</button>
           <button type="button" class="tab-btn" data-aba="tab-crm" role="tab" onclick="mudarAbaGestao('tab-crm')">👥 Clientes (CRM)</button>
+          <button type="button" class="tab-btn" data-aba="tab-relatorios" role="tab" onclick="mudarAbaGestao('tab-relatorios')">📊 Relatórios</button>
         </div>
         <button type="button" class="close-modal" onclick="fecharModalGestao()" aria-label="Fechar painel de gestão">&times;</button>
       </div>
@@ -230,7 +253,10 @@
         </div>
 
         <div class="historico-controls">
-          <input type="text" id="busca-historico" placeholder="🔍 Buscar por Cliente ou Código..." aria-label="Buscar no histórico" oninput="renderizarHistorico()">
+          <div class="filtros-historico">
+            <input type="text" id="busca-historico" placeholder="🔍 Buscar por Cliente ou Código..." aria-label="Buscar no histórico" oninput="renderizarHistorico()">
+            <label class="filtro-check"><input type="checkbox" id="filtro-cobrar" onchange="renderizarHistorico()"> Só para cobrar</label>
+          </div>
           <div class="backup-actions">
             <button type="button" class="btn btn-gray" onclick="exportarBackupCompleto()">📥 Exportar Sistema (.JSON)</button>
             <button type="button" class="btn btn-gray" onclick="carregarDadosDemo()" title="Preenche o sistema com produtos, clientes e orçamentos fictícios">🧪 Dados de exemplo</button>
@@ -263,7 +289,11 @@
           <div class="cadastro-inputs">
             <input type="text" id="cad-prod-nome" placeholder="Nome do Produto (Ex: Processador Ryzen 5...)" aria-label="Nome do produto">
             <input type="text" id="cad-prod-preco" placeholder="Preço (Ex: 850,00)" inputmode="numeric" aria-label="Preço do produto" oninput="aplicarMascaraDinheiro(this)">
+            <input type="text" id="cad-prod-custo" placeholder="Custo (opcional)" inputmode="numeric" aria-label="Preço de custo" class="input-estoque" oninput="aplicarMascaraDinheiro(this)">
             <input type="number" id="cad-prod-estoque" placeholder="Estoque (opcional)" min="0" step="1" aria-label="Quantidade em estoque" class="input-estoque">
+            <select id="cad-prod-categoria" aria-label="Categoria do produto" class="input-estoque">
+              <option value="">Categoria: automática</option>
+            </select>
             <button type="button" class="btn btn-blue" onclick="adicionarProdutoAoCatalogo()">➕ Adicionar</button>
           </div>
           <div class="importar-catalogo">
@@ -271,7 +301,7 @@
               📑 Importar planilha (CSV) <input type="file" id="import-csv-catalogo" accept=".csv,text/csv" style="display:none;" onchange="importarCatalogoCSV(this)">
             </label>
             <button type="button" class="btn btn-gray" onclick="exportarCatalogoCSV()">📤 Exportar CSV</button>
-            <small>Colunas: <code>nome;preco;estoque</code> — use a planilha do seu controle de estoque.</small>
+            <small>Colunas: <code>nome;preco;estoque;custo;categoria</code> (só nome e preço são obrigatórias) — use a planilha do seu controle de estoque.</small>
           </div>
         </div>
         <div class="modal-body">
@@ -279,8 +309,10 @@
             <thead>
               <tr>
                 <th>Nome do Produto</th>
+                <th style="width: 150px;">Categoria</th>
+                <th class="right" style="width: 130px;">Custo</th>
                 <th class="right" style="width: 150px;">Preço Padrão</th>
-                <th class="center" style="width: 110px;">Estoque</th>
+                <th class="center" style="width: 90px;">Estoque</th>
                 <th class="center" style="width: 100px;">Ações</th>
               </tr>
             </thead>
@@ -314,6 +346,81 @@
         </div>
       </div>
 
+      <div id="tab-relatorios" class="tab-content" role="tabpanel">
+        <div class="relatorio-topo">
+          <label for="periodo-relatorio"><strong>Período:</strong></label>
+          <select id="periodo-relatorio" onchange="renderizarRelatorios()">
+            <option value="mes">Este mês</option>
+            <option value="mes-passado">Mês passado</option>
+            <option value="30d">Últimos 30 dias</option>
+            <option value="ano">Este ano</option>
+            <option value="tudo">Todo o período</option>
+          </select>
+        </div>
+        <div id="relatorio-cards" class="dashboard-grid"></div>
+        <div class="relatorio-grid">
+          <section class="relatorio-bloco"><h4>🔥 Produtos mais orçados</h4><div id="rel-orcados"></div></section>
+          <section class="relatorio-bloco"><h4>✅ Produtos mais vendidos</h4><div id="rel-vendidos"></div></section>
+          <section class="relatorio-bloco"><h4>❌ Por que perdemos vendas</h4><div id="rel-motivos"></div></section>
+          <section class="relatorio-bloco"><h4>🧑‍💼 Vendas por vendedor</h4><div id="rel-vendedores"></div></section>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="modal-motivo" class="modal no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-motivo" aria-hidden="true">
+    <div class="modal-content modal-pequeno">
+      <div class="modal-header">
+        <h3 id="titulo-modal-motivo">❌ Por que o cliente não fechou?</h3>
+        <button type="button" class="close-modal" onclick="fecharModalMotivo(false)" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="motivo-orcamento" class="motivo-sub"></p>
+        <div id="opcoes-motivo" class="opcoes-motivo" role="radiogroup" aria-label="Motivo da perda"></div>
+        <input type="text" id="motivo-outro" placeholder="Descreva o motivo" maxlength="120" style="display: none;" aria-label="Outro motivo">
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-gray" onclick="fecharModalMotivo(false)">Pular</button>
+          <button type="button" class="btn btn-blue" onclick="fecharModalMotivo(true)">Salvar motivo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-montador" class="modal no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-montador" aria-hidden="true">
+    <div class="modal-content" style="width: 85%; max-width: 1000px;">
+      <div class="modal-header">
+        <h3 id="titulo-modal-montador">🖥️ Montador de PC</h3>
+        <button type="button" class="close-modal" onclick="fecharMontador()" aria-label="Fechar montador de PC">&times;</button>
+      </div>
+      <div class="modal-body montador-corpo">
+        <div class="montador-pecas">
+          <label class="filtro-check"><input type="checkbox" id="montador-so-compativeis" checked onchange="renderizarMontador()"> Mostrar só peças compatíveis</label>
+          <div id="montador-slots"></div>
+        </div>
+        <aside class="montador-resumo">
+          <h4>Compatibilidade</h4>
+          <ul id="montador-avisos" class="montador-avisos"></ul>
+          <div class="montador-total">Total: <strong id="montador-total">R$ 0,00</strong></div>
+          <button type="button" class="btn btn-blue" onclick="adicionarMontagemAoOrcamento()">➕ Adicionar ao orçamento</button>
+          <button type="button" class="btn btn-gray" onclick="salvarMontagemComoKit()">📦 Salvar como kit</button>
+          <button type="button" class="btn btn-gray" onclick="limparMontador()">Limpar</button>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-atalhos" class="modal no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-atalhos" aria-hidden="true">
+    <div class="modal-content modal-pequeno">
+      <div class="modal-header">
+        <h3 id="titulo-modal-atalhos">⌨️ Atalhos de teclado</h3>
+        <button type="button" class="close-modal" onclick="fecharModal('modal-atalhos')" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <table class="tabela-atalhos">
+          <tbody id="lista-atalhos"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -352,6 +459,7 @@
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/dados.js"></script>
+  <script src="js/pecas.js"></script>
   <script src="js/cliente.js"></script>
   <script src="js/orcamento.js"></script>
   <script src="js/historico.js"></script>
@@ -360,8 +468,14 @@
   <script src="js/gestao.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/demo.js"></script>
+  <script src="js/vendas.js"></script>
+  <script src="js/kits.js"></script>
+  <script src="js/montador.js"></script>
+  <script src="js/relatorios.js"></script>
+  <script src="js/atalhos.js"></script>
   <script src="js/acoes.js"></script>
   <script src="js/ia.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

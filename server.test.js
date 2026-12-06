@@ -52,7 +52,7 @@ test("serve a página principal com segurança básica", async () => {
 });
 
 test("serve os arquivos públicos (css, js e logo)", async () => {
-  for (const [rota, tipo] of [["/style.css", /text\/css/], ["/js/app.js", /javascript/], ["/js/pdf.js", /javascript/], ["/logo.png", /image\/png/]]) {
+  for (const [rota, tipo] of [["/style.css", /text\/css/], ["/js/app.js", /javascript/], ["/js/pdf.js", /javascript/], ["/logo.png", /image\/png/], ["/sw.js", /javascript/], ["/manifest.webmanifest", /manifest\+json/], ["/icons/icone-192.png", /image\/png/]]) {
     const response = await request(server, rota);
     assert.equal(response.status, 200, rota);
     assert.match(response.headers["content-type"], tipo, rota);

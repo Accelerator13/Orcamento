@@ -53,6 +53,7 @@ function importarBackupCompleto(input) {
       // Os dados acabaram de vir de um backup: conta como backup recente
       escreverArmazenamento("orc_ultimo_backup", String(Date.now()));
       verificarLembreteBackup();
+      verificarAvisoCobranca();
 
       alert("Todos os dados foram restaurados com sucesso!");
       mudarAbaGestao('tab-dash');
@@ -125,14 +126,16 @@ function lerCatalogoCSV(conteudo) {
   const sep = (linhas[0].match(/;/g) || []).length >= (linhas[0].match(/,/g) || []).length ? ";" : ",";
 
   // Descobre as colunas pelo cabeçalho (se houver)
-  let colNome = 0, colPreco = 1, colEstoque = 2, inicio = 0;
+  let colNome = 0, colPreco = 1, colEstoque = 2, colCusto = 3, colCategoria = 4, inicio = 0;
   const cab = separarLinhaCSV(linhas[0], sep).map(c => c.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""));
   if (cab.some(c => /nome|produto|descricao|preco|valor/.test(c))) {
     inicio = 1;
     const achar = (re) => cab.findIndex(c => re.test(c));
     colNome = achar(/nome|produto|descricao/);
-    colPreco = achar(/preco|valor/);
+    colPreco = cab.findIndex(c => /preco|valor|venda/.test(c) && !/custo|compra/.test(c));
     colEstoque = achar(/estoque|qtd|quantidade|saldo/);
+    colCusto = achar(/custo|compra/);
+    colCategoria = achar(/categoria|tipo/);
   }
   if (colNome < 0 || colPreco < 0) throw new Error("A planilha precisa ter as colunas nome e preco.");
 
@@ -147,6 +150,14 @@ function lerCatalogoCSV(conteudo) {
       const e = parseInt(String(c[colEstoque]).replace(/\D/g, ""), 10);
       if (Number.isFinite(e)) p.estoque = e;
     }
+    if (colCusto >= 0 && c[colCusto]) {
+      const custo = lerPrecoPlanilha(c[colCusto]);
+      if (Number.isFinite(custo) && custo >= 0) p.custo = custo.toFixed(2);
+    }
+    if (colCategoria >= 0 && c[colCategoria]) {
+      const cat = categoriaDoTexto(c[colCategoria]);
+      if (cat) p.categoria = cat;
+    }
     produtos.push(p);
   }
   return produtos;
@@ -160,6 +171,16 @@ function decodificarTexto(buffer) {
   } catch {
     return new TextDecoder("windows-1252").decode(buffer);
   }
+}
+
+// "Processador", "cpu", "Placa-mãe", "memória"... → chave interna
+function categoriaDoTexto(texto) {
+  const t = normalizarNomePeca(texto).trim();
+  if (CATEGORIAS_PECA[t]) return t;
+  const achada = Object.entries(CATEGORIAS_PECA).find(([, nome]) => normalizarNomePeca(nome) === t);
+  if (achada) return achada[0];
+  const cat = detectarCategoria(texto);
+  return cat === "outros" ? (t === "outros" ? "outros" : null) : cat;
 }
 
 function importarCatalogoCSV(input) {
@@ -196,10 +217,17 @@ function importarCatalogoCSV(input) {
 
 function exportarCatalogoCSV() {
   const aspas = t => /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-  const linhas = ["nome;preco;estoque"].concat(
+  const linhas = ["nome;preco;estoque;custo;categoria"].concat(
     obterCatalogo().map(p => {
       const e = lerEstoque(p);
-      return [aspas(p.nome), formatarNumeroBR(p.preco).replace(/\./g, ""), e === null ? "" : e].join(";");
+      const custo = lerCusto(p);
+      return [
+        aspas(p.nome),
+        formatarNumeroBR(p.preco).replace(/\./g, ""),
+        e === null ? "" : e,
+        custo === null ? "" : formatarNumeroBR(custo).replace(/\./g, ""),
+        p.categoria ? CATEGORIAS_PECA[p.categoria] || "" : ""
+      ].join(";");
     })
   );
   // ﻿ faz o Excel reconhecer os acentos

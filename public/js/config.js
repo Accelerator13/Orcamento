@@ -3,15 +3,15 @@
 // Carregado primeiro: os outros arquivos usam estas constantes.
 // ==========================================================================
 const CATALOGO_PADRAO = [
-  { nome: "SSD Kingston NV2 1TB NVMe M.2", preco: "389.90", estoque: 8 },
-  { nome: "SSD Kingston NV2 500GB NVMe M.2", preco: "249.00", estoque: 5 },
-  { nome: "Memória RAM Kingston Fury Beast 8GB DDR4 3200MHz", preco: "179.00", estoque: 12 },
-  { nome: "Memória RAM Kingston Fury Beast 16GB DDR4 3200MHz", preco: "320.00", estoque: 10 },
-  { nome: "Processador AMD Ryzen 5 5600G 3.9GHz", preco: "890.00", estoque: 4 },
-  { nome: "Processador AMD Ryzen 7 5700X 3.4GHz", preco: "1250.00", estoque: 2 },
-  { nome: "Placa de Vídeo NVIDIA RTX 3060 12GB", preco: "1999.00", estoque: 0 },
-  { nome: "Placa de Vídeo NVIDIA RTX 4060 8GB", preco: "2250.00", estoque: 3 },
-  { nome: "Fonte XPG Core Reactor 850W 80 Plus Gold Modular", preco: "649.00", estoque: 6 }
+  { nome: "SSD Kingston NV2 1TB NVMe M.2", preco: "389.90", custo: "304.12", estoque: 8 },
+  { nome: "SSD Kingston NV2 500GB NVMe M.2", preco: "249.00", custo: "194.22", estoque: 5 },
+  { nome: "Memória RAM Kingston Fury Beast 8GB DDR4 3200MHz", preco: "179.00", custo: "139.62", estoque: 12 },
+  { nome: "Memória RAM Kingston Fury Beast 16GB DDR4 3200MHz", preco: "320.00", custo: "249.60", estoque: 10 },
+  { nome: "Processador AMD Ryzen 5 5600G 3.9GHz", preco: "890.00", custo: "694.20", estoque: 4 },
+  { nome: "Processador AMD Ryzen 7 5700X 3.4GHz", preco: "1250.00", custo: "975.00", estoque: 2 },
+  { nome: "Placa de Vídeo NVIDIA RTX 3060 12GB", preco: "1999.00", custo: "1559.22", estoque: 0 },
+  { nome: "Placa de Vídeo NVIDIA RTX 4060 8GB", preco: "2250.00", custo: "1755.00", estoque: 3 },
+  { nome: "Fonte XPG Core Reactor 850W 80 Plus Gold Modular", preco: "649.00", custo: "506.22", estoque: 6 }
 ];
 
 const OPCOES_PAGAMENTO = {

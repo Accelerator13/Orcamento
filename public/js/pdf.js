@@ -55,6 +55,8 @@ function criarDocumentoEstatico() {
     if (!valor || !valor.textContent.trim()) campo.remove();
   });
   copia.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+  // O custo (margem) é só do vendedor: não pode ir junto nem escondido
+  copia.querySelectorAll("[data-custo]").forEach(el => el.removeAttribute("data-custo"));
   copia.querySelectorAll("[style*='display: none']").forEach(el => {
     if (el.tagName === "TR") el.remove();
   });

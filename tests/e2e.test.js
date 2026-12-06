@@ -1,0 +1,281 @@
+// Testes de ponta a ponta: abrem o sistema num navegador de verdade (Chromium)
+// e usam como um vendedor usaria. Rode com: npm run test:e2e
+// (na primeira vez: npx playwright install chromium)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const { app } = require("../server");
+
+let servidor, navegador, base;
+
+test.before(async () => {
+  servidor = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
+  base = `http://127.0.0.1:${servidor.address().port}/`;
+  navegador = await chromium.launch();
+});
+
+test.after(async () => {
+  await navegador.close();
+  servidor.close();
+});
+
+// Página nova, com APIs externas simuladas (BrasilAPI, WhatsApp, html2pdf)
+async function novaPagina({ largura = 1280, url = "" } = {}) {
+  const contexto = await navegador.newContext({ viewport: { width: largura, height: 900 }, locale: "pt-BR", acceptDownloads: true, serviceWorkers: "block" });
+  const pagina = await contexto.newPage();
+  pagina.erros = [];
+  pagina.dialogos = [];
+  pagina.on("pageerror", e => pagina.erros.push(e.message));
+  pagina.on("dialog", d => { pagina.dialogos.push(d.message()); d.accept(d.type() === "prompt" ? "Kit de teste" : undefined); });
+  await pagina.route("https://brasilapi.com.br/**", r => r.fulfill({ json: { razao_social: "EMPRESA TESTE SA" } }));
+  await pagina.addInitScript(() => {
+    window.__abertos = [];
+    window.open = (u) => { window.__abertos.push(u); return null; };
+    window.html2pdf = () => {
+      const c = { set: () => c, from: (el) => { window.__htmlPDF = el.outerHTML; return c; }, outputPdf: async () => new Blob(["%PDF-1.4"], { type: "application/pdf" }) };
+      return c;
+    };
+  });
+  await pagina.goto(base + url);
+  return pagina;
+}
+
+const texto = async (p, sel) => (await p.textContent(sel)).replace(/ /g, " ");
+
+// Escolhe no <select> a opção cujo texto bate com a expressão regular
+async function escolherOpcao(pagina, seletor, regex) {
+  const valor = await pagina.$eval(seletor, (sel, fonte) => {
+    const re = new RegExp(fonte);
+    const op = [...sel.options].find(o => re.test(o.textContent));
+    return op ? op.value : null;
+  }, regex.source);
+  assert.ok(valor, `opção ${regex} não encontrada em ${seletor}`);
+  await pagina.selectOption(seletor, valor);
+}
+
+async function escolherProduto(pagina, linha, busca) {
+  await linha.locator(".prod-nome").click();
+  await pagina.keyboard.type(busca);
+  await pagina.locator("#autocomplete-list .autocomplete-item").first().click();
+}
+
+test("abre sem erros e calcula total, desconto e parcelas", async () => {
+  const p = await novaPagina();
+  const linha = p.locator("#tabela-produtos tr").first();
+  await escolherProduto(p, linha, "ryzen 5");
+  assert.equal(await linha.locator(".valor-unitario").inputValue(), "890,00");
+  await linha.locator(".qtd-input").fill("2");
+  await linha.locator(".qtd-input").dispatchEvent("input");
+  assert.equal(await texto(p, "#subtotal-display"), "R$ 1.780,00");
+  await p.selectOption("#tipo-desconto", "porcento");
+  await p.fill("#valor-desconto", "10");
+  await p.dispatchEvent("#valor-desconto", "input");
+  assert.equal(await texto(p, "#total-display"), "R$ 1.602,00");
+  await p.selectOption("#cond-pag", "10x_juros");
+  assert.match(await texto(p, "#parcelas-detalhe"), /^10x de R\$ 173,02/);
+  assert.deepEqual(p.erros, []);
+  await p.context().close();
+});
+
+test("busca no catálogo aceita palavras em qualquer ordem", async () => {
+  const p = await novaPagina();
+  await p.locator(".prod-nome").first().click();
+  await p.keyboard.type("16 fury");
+  assert.match(await p.textContent("#autocomplete-list"), /Fury Beast 16GB/);
+  await p.context().close();
+});
+
+test("trava de desconto de 20% e desconto em R$ sobrevive ao recarregar", async () => {
+  const p = await novaPagina();
+  await escolherProduto(p, p.locator("#tabela-produtos tr").first(), "rtx 4060");
+  await p.selectOption("#tipo-desconto", "reais");
+  await p.fill("#valor-desconto", "400");
+  await p.dispatchEvent("#valor-desconto", "input");
+  await p.reload();
+  assert.equal(await p.inputValue("#valor-desconto"), "400");
+  await p.fill("#valor-desconto", "999");
+  await p.dispatchEvent("#valor-desconto", "input");
+  assert.ok(p.dialogos.some(d => d.includes("Limite máximo")));
+  assert.equal(await p.inputValue("#valor-desconto"), "450.00");
+  await p.context().close();
+});
+
+test("CNPJ: máscara, validação e consulta; CPF não consulta", async () => {
+  const p = await novaPagina();
+  await p.type("#cliente-cnpj", "11111111111111");
+  assert.ok(await p.$eval("#cliente-cnpj", e => e.classList.contains("campo-invalido")));
+  await p.fill("#cliente-cnpj", "");
+  await p.type("#cliente-cnpj", "47960950000121");
+  await p.waitForFunction(() => document.getElementById("cliente-nome").value === "EMPRESA TESTE SA");
+  assert.equal(await p.inputValue("#cliente-cnpj"), "47.960.950/0001-21");
+  await p.selectOption("#tipo-documento", "cpf");
+  await p.type("#cliente-cnpj", "52998224725");
+  assert.equal(await p.inputValue("#cliente-cnpj"), "529.982.247-25");
+  assert.ok(!(await p.$eval("#cliente-cnpj", e => e.classList.contains("campo-invalido"))));
+  await p.context().close();
+});
+
+test("estoque: produto sem estoque vira 'Sob encomenda' e a linha fica vermelha", async () => {
+  const p = await novaPagina();
+  const linha = p.locator("#tabela-produtos tr").first();
+  await escolherProduto(p, linha, "rtx 3060");
+  assert.equal(await linha.locator(".prod-obs").inputValue(), "Sob encomenda");
+  assert.ok(await linha.evaluate(e => e.classList.contains("linha-encomenda")));
+  await p.context().close();
+});
+
+test("WhatsApp vai para o número do cliente, com validade", async () => {
+  const p = await novaPagina();
+  await escolherProduto(p, p.locator("#tabela-produtos tr").first(), "ssd 1tb");
+  await p.fill("#cliente-whats", "(34) 99876-5432");
+  await p.click("text=💬 Enviar para WhatsApp");
+  const url = decodeURIComponent((await p.evaluate(() => window.__abertos)).pop());
+  assert.match(url, /phone=5534998765432/);
+  assert.match(url, /Proposta válida até/);
+  await p.context().close();
+});
+
+test("impressão: barra de botões volta depois de imprimir", async () => {
+  const p = await novaPagina();
+  await p.evaluate(() => { window.dispatchEvent(new Event("beforeprint")); prepararImpressao(); window.dispatchEvent(new Event("afterprint")); });
+  assert.ok(await p.locator(".topbar").isVisible());
+  await p.context().close();
+});
+
+test("PDF: documento limpo, salvo no histórico, modo escuro preservado", async () => {
+  const p = await novaPagina();
+  await escolherProduto(p, p.locator("#tabela-produtos tr").first(), "fonte 850");
+  await p.fill("#cliente-nome", "Cliente PDF");
+  await p.click("#btn-dark-mode");
+  const [arquivo] = await Promise.all([p.waitForEvent("download"), p.click("#btn-pdf")]);
+  assert.equal(arquivo.suggestedFilename(), "ORC-001 - Cliente PDF.pdf");
+  const html = await p.evaluate(() => window.__htmlPDF);
+  assert.doesNotMatch(html, /<input|<select|<textarea|<button/);
+  assert.match(html, /Cliente PDF/);
+  assert.ok(await p.evaluate(() => document.body.classList.contains("dark-theme")));
+  assert.equal(await p.evaluate(() => obterHistorico().length), 1);
+  await p.context().close();
+});
+
+test("margem: mostra lucro e avisa venda com prejuízo, e não vai para o PDF", async () => {
+  const p = await novaPagina();
+  await escolherProduto(p, p.locator("#tabela-produtos tr").first(), "ryzen 7");
+  await p.click("#btn-margem");
+  assert.match(await texto(p, "#margem-conteudo"), /Lucro\s*R\$ 275,00/);
+  await p.locator(".valor-unitario").first().fill("");
+  await p.locator(".valor-unitario").first().type("90000");
+  assert.match(await p.textContent("#btn-margem"), /prejuízo/);
+  const html = await p.evaluate(() => criarDocumentoEstatico().outerHTML);
+  assert.doesNotMatch(html, /Margem|data-custo|975/);
+  await p.context().close();
+});
+
+test("kits: adiciona kit com preços do catálogo e salva novo kit", async () => {
+  const p = await novaPagina();
+  await p.click("#btn-kits");
+  await p.locator(".menu-kit-usar", { hasText: "PC Gamer de entrada" }).click();
+  assert.equal(await p.locator("#tabela-produtos tr").count(), 5);
+  // 1.250 + 1.999 + 320 + 389,90 + 649
+  assert.equal(await texto(p, "#subtotal-display"), "R$ 4.607,90");
+  await p.click("#btn-kits");
+  await p.click("text=💾 Salvar itens do orçamento como kit");
+  assert.ok(await p.evaluate(() => obterKits().some(k => k.nome === "Kit de teste" && k.itens.length === 5)));
+  await p.context().close();
+});
+
+test("montador de PC: detecta incompatibilidade e adiciona ao orçamento", async () => {
+  const p = await novaPagina({ url: "?demo=1" });
+  await p.click("text=🖥️ Montador de PC");
+  await p.uncheck("#montador-so-compativeis");
+  await escolherOpcao(p, "#montador-cpu", /Ryzen 5 7600 /);
+  await escolherOpcao(p, "#montador-placa-mae", /B550M AM4/);
+  assert.match(await p.textContent("#montador-avisos"), /não encaixa/);
+  await p.check("#montador-so-compativeis");
+  assert.ok(await p.locator("#montador-placa-mae").count());
+  await escolherOpcao(p, "#montador-placa-mae", /B650M AM5/);
+  await escolherOpcao(p, "#montador-memoria", /DDR5/);
+  await escolherOpcao(p, "#montador-fonte", /550W/);
+  await p.selectOption("#montador-armazenamento", { index: 1 });
+  const avisos = await p.textContent("#montador-avisos");
+  assert.match(avisos, /compatíveis \(AM5\)/);
+  assert.match(avisos, /DDR5 compatível/);
+  assert.doesNotMatch(avisos, /⛔/);
+  await p.click("text=➕ Adicionar ao orçamento");
+  assert.equal(await p.locator("#tabela-produtos tr").count(), 5);
+  await p.context().close();
+});
+
+test("histórico: duplicar, motivo de perda e aviso de cobrança", async () => {
+  const p = await novaPagina({ url: "?demo=1" });
+  assert.ok(await p.locator("#aviso-cobranca").isVisible());
+  await p.click("text=📣 Ver quem cobrar");
+  assert.equal(await p.locator("#lista-historico-corpo tr").count(), 1);
+  await p.uncheck("#filtro-cobrar");
+  const linha = p.locator("#lista-historico-corpo tr").nth(4);
+  await linha.locator("select").selectOption({ label: "🔴 Cancelado" });
+  await p.locator(".opcao-motivo", { hasText: "Prazo de entrega" }).click();
+  await p.click("text=Salvar motivo");
+  assert.match(await p.textContent("#lista-historico-corpo"), /Motivo: Prazo de entrega/);
+  await p.locator("#lista-historico-corpo tr").first().locator("text=📑 Duplicar").click();
+  assert.equal(await p.textContent("#num-orcamento"), "ORC-007");
+  await p.context().close();
+});
+
+test("relatórios: produtos, motivos e vendedores", async () => {
+  const p = await novaPagina({ url: "?demo=1" });
+  await p.click("text=⚙️ Painel de Gestão Avançada");
+  await p.click("text=📊 Relatórios");
+  await p.selectOption("#periodo-relatorio", "tudo");
+  assert.match(await p.textContent("#rel-orcados"), /\S/);
+  assert.match(await p.textContent("#rel-motivos"), /Preço alto/);
+  assert.match(await p.textContent("#rel-vendedores"), /Vendedor Demo|Carla/);
+  assert.match(await p.textContent("#relatorio-cards"), /Faturamento/);
+  await p.context().close();
+});
+
+test("catálogo: importa planilha CSV do Excel (acentos, custo e categoria)", async () => {
+  const p = await novaPagina();
+  const arquivo = path.join(os.tmpdir(), `catalogo-${Date.now()}.csv`);
+  fs.writeFileSync(arquivo, Buffer.from("nome;preco;estoque;custo;categoria\r\nCabo HDMI Ação;\"1.234,50\";9;800,00;Outros\r\n", "latin1"));
+  await p.click("text=⚙️ Painel de Gestão Avançada");
+  await p.click("text=📦 Gerenciar Catálogo");
+  await p.setInputFiles("#import-csv-catalogo", arquivo);
+  await p.waitForFunction(() => obterCatalogo().some(x => x.nome === "Cabo HDMI Ação"));
+  const produto = await p.evaluate(() => obterCatalogo().find(x => x.nome === "Cabo HDMI Ação"));
+  assert.deepEqual(produto, { nome: "Cabo HDMI Ação", preco: "1234.50", estoque: 9, custo: "800.00", categoria: "outros" });
+  fs.unlinkSync(arquivo);
+  await p.context().close();
+});
+
+test("atalhos de teclado", async () => {
+  const p = await novaPagina();
+  await p.keyboard.press("Control+Enter");
+  assert.equal(await p.locator("#tabela-produtos tr").count(), 2);
+  await p.locator("body").click({ position: { x: 5, y: 5 } });
+  await p.keyboard.press("?");
+  assert.ok(await p.locator("#modal-atalhos").isVisible());
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Alt+M");
+  assert.ok(await p.locator("#modal-montador").isVisible());
+  await p.context().close();
+});
+
+test("PWA: manifesto e service worker acessíveis", async () => {
+  const p = await novaPagina();
+  const manifesto = await p.evaluate(() => fetch("manifest.webmanifest").then(r => r.json()));
+  assert.equal(manifesto.display, "standalone");
+  const sw = await p.evaluate(() => fetch("sw.js").then(r => r.text()));
+  for (const arq of fs.readdirSync(path.join(__dirname, "..", "public", "js"))) {
+    assert.ok(sw.includes(`"js/${arq}"`), `sw.js precisa guardar js/${arq} para funcionar offline`);
+  }
+  await p.context().close();
+});
+
+test("celular: sem rolagem lateral", async () => {
+  const p = await novaPagina({ largura: 390, url: "?demo=1" });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await p.context().close();
+});

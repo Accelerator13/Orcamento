@@ -25,12 +25,17 @@ function completarCNPJ(base12) {
 
 function montarDadosDemo() {
   const catalogo = CATALOGO_PADRAO.map(p => ({ ...p })).concat([
-    { nome: "Gabinete Gamer Mid Tower Vidro Temperado 3 Fans", preco: "359.00", estoque: 7 },
-    { nome: "Placa-Mãe B550M AM4 DDR4", preco: "749.00", estoque: 4 },
-    { nome: "Monitor 24\" IPS 75Hz Full HD", preco: "699.00", estoque: 0 },
-    { nome: "Kit Teclado e Mouse sem fio", preco: "129.90", estoque: 15 },
-    { nome: "Nobreak 1200VA Bivolt", preco: "899.00", estoque: 2 },
-    { nome: "Serviço de Montagem e Configuração", preco: "120.00" }
+    { nome: "Gabinete Gamer Mid Tower Vidro Temperado 3 Fans", preco: "359.00", custo: "250.00", estoque: 7 },
+    { nome: "Placa-Mãe B550M AM4 DDR4", preco: "749.00", custo: "590.00", estoque: 4 },
+    { nome: "Monitor 24\" IPS 75Hz Full HD", preco: "699.00", custo: "560.00", estoque: 0 },
+    { nome: "Kit Teclado e Mouse sem fio", preco: "129.90", custo: "75.00", estoque: 15 },
+    { nome: "Nobreak 1200VA Bivolt", preco: "899.00", custo: "700.00", estoque: 2 },
+    { nome: "Serviço de Montagem e Configuração", preco: "120.00" },
+    // Peças AM5 / DDR5 para mostrar o montador avisando incompatibilidade
+    { nome: "Processador AMD Ryzen 5 7600 3.8GHz AM5", preco: "1199.00", custo: "950.00", estoque: 3 },
+    { nome: "Placa-Mãe B650M AM5 DDR5", preco: "1099.00", custo: "870.00", estoque: 2 },
+    { nome: "Memória RAM Kingston Fury Beast 16GB DDR5 5200MHz", preco: "429.00", custo: "330.00", estoque: 6 },
+    { nome: "Fonte MSI MAG A550BN 550W 80 Plus Bronze", preco: "349.00", custo: "270.00", estoque: 5 }
   ]);
 
   const clientes = [
@@ -61,7 +66,9 @@ function montarDadosDemo() {
     const itens = m.itens.map(([idx, qtd]) => {
       const p = catalogo[idx];
       subtotal += Number(p.preco) * qtd;
-      return { nome: p.nome, qtd: String(qtd), valor: formatarNumeroBR(p.preco), obs: lerEstoque(p) === 0 ? "Sob encomenda" : "Pronta entrega" };
+      const item = { nome: p.nome, qtd: String(qtd), valor: formatarNumeroBR(p.preco), obs: lerEstoque(p) === 0 ? "Sob encomenda" : "Pronta entrega" };
+      if (p.custo) item.custo = p.custo;
+      return item;
     });
     const total = arredondar(subtotal * (1 + OPCOES_PAGAMENTO[m.pag].acrescimo));
     const numero = formatarNumeroOrcamento(i + 1);
@@ -69,13 +76,14 @@ function montarDadosDemo() {
     const raw = {
       numero, tipoDocumento: somenteDigitos(cliente.cnpj).length === 11 ? "cpf" : "cnpj",
       cnpj: cliente.cnpj, nome: cliente.nome, whatsCliente: cliente.whats,
-      whatsVendedor: "34900000000", vendedor: "Vendedor Demo",
+      whatsVendedor: "34900000000", vendedor: i % 2 ? "Carla (demo)" : "Vendedor Demo",
       tipoDesconto: "nenhum", valorDesconto: "0", condPag: m.pag,
       prevEntrega: "Imediato", validade, obsGerais: OBS_PADRAO, linkPagamento: "", itens
     };
     return {
       numero, cliente: cliente.nome, data: dataBR(criado), validade,
       total: formatarMoeda(total), status: m.status, timestampCriacao: criado,
+      ...(m.status === STATUS.CANCELADO ? { motivoPerda: "Preço alto" } : {}),
       raw: JSON.stringify(raw)
     };
   });
@@ -102,6 +110,7 @@ function carregarDadosDemo() {
   aplicarDadosDemo();
   carregarRascunho();
   mostrarAvisoDemo();
+  verificarAvisoCobranca();
   mudarAbaGestao("tab-dash");
 }
 
@@ -118,6 +127,7 @@ function sairDoModoDemo() {
   carregarRascunho();
   mostrarAvisoDemo();
   verificarLembreteBackup();
+  verificarAvisoCobranca();
 }
 
 function mostrarAvisoDemo() {
