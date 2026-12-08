@@ -92,6 +92,7 @@ body.modal-aberto { overflow: hidden; }
 
 .editable-contact { margin-top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .editable-contact input { background: transparent !important; border: 1px solid transparent !important; color: #4a5568 !important; font-size: 13px; text-align: right; width: 290px; padding: 2px 4px; }
+.editable-contact #header-nome { font-weight: 700; }
 .editable-contact input:hover { border-color: #cbd5e0 !important; border-style: dashed !important; }
 .editable-contact input:focus { outline: none !important; border-color: #3182ce !important; border-style: solid !important; background-color: #fff !important; color: #000 !important; }
 

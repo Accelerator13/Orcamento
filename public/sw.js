@@ -4,7 +4,7 @@
 // (evita misturar HTML novo com JS velho); sem internet, usa a cópia salva.
 // Ao mudar arquivos do sistema, aumente a VERSAO para renovar a cópia.
 // ==========================================================================
-const VERSAO = "orcamentos-v6";
+const VERSAO = "orcamentos-v7";
 const CACHE_CDN = "orcamentos-cdn-v1";
 
 const ARQUIVOS_DO_APP = [

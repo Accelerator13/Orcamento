@@ -33,12 +33,25 @@ function salvarDadosDaLoja() {
   const loja = {};
   CAMPOS_LOJA.forEach(id => { loja[id] = valorCampo(id); });
   escreverArmazenamento("orc_dados_loja", loja);
+  atualizarAssinaturaDaLoja();
+}
+
+function nomeDaLoja() {
+  return valorCampo("header-nome").trim();
+}
+
+// O nome da loja também aparece na assinatura, no fim do orçamento
+function atualizarAssinaturaDaLoja() {
+  const nome = nomeDaLoja();
+  document.getElementById("assinatura-loja").textContent = nome ? ` - ${nome}` : "";
 }
 
 function carregarDadosDaLoja() {
   const loja = lerArmazenamento("orc_dados_loja", null);
-  if (!loja || typeof loja !== "object") return;
-  CAMPOS_LOJA.forEach(id => { if (typeof loja[id] === "string") definirCampo(id, loja[id]); });
+  if (loja && typeof loja === "object") {
+    CAMPOS_LOJA.forEach(id => { if (typeof loja[id] === "string") definirCampo(id, loja[id]); });
+  }
+  atualizarAssinaturaDaLoja();
 }
 
 function salvarEstadoAtualNoLocalStorage() {

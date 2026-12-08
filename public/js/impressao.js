@@ -7,7 +7,7 @@
 // inteiro; depois de imprimir, devolvemos a largura original.
 const CAMPOS_QUE_PODEM_CORTAR = [
   "cliente-cnpj", "cliente-nome", "cliente-whats", "vendedor-whats", "responsavel-nome",
-  "link-pagamento-input", "header-endereco", "header-telefone", "header-site",
+  "link-pagamento-input", "header-nome", "header-cnpj", "header-endereco", "header-telefone", "header-site",
   "prev-entrega"
 ];
 

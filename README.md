@@ -1,8 +1,10 @@
-# 🧾 Sistema de Orçamentos — Online Shopping
+# 🧾 Sistema de Orçamentos para loja de informática
 
 [![Testes](https://github.com/Accelerator13/Orcamento/actions/workflows/testes.yml/badge.svg)](https://github.com/Accelerator13/Orcamento/actions/workflows/testes.yml)
 
-Sistema web criado para resolver um problema real da equipe de vendas da **Online Shopping**, loja de informática em Uberlândia-MG. Antes, os orçamentos eram montados à mão. Agora o vendedor monta, imprime, gera PDF e envia pelo WhatsApp em poucos segundos, e o sistema guarda o histórico de vendas.
+Projeto próprio, que criei para o meu dia a dia como vendedor em uma loja de informática. Com ele eu monto o orçamento, imprimo, gero o PDF e envio pelo WhatsApp, e o sistema guarda o histórico de vendas.
+
+> A loja que aparece no sistema e nas imagens é **fictícia**. Para usar com a sua, clique no logo e nos dados do topo do orçamento e troque: tudo fica salvo só no seu navegador.
 
 ### 🔗 [Ver demonstração online](https://orcamentoonlineshopping.netlify.app/?demo=1)
 

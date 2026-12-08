@@ -38,7 +38,7 @@ function enviarWhatsApp() {
   if (linkPagamento) msg += `\n🔗 *Link para pagamento:* ${linkPagamento}\n`;
   msg += `\nQualquer dúvida, estou à disposição!`;
   if (vendedor || whatsVendedor) {
-    msg += `\n${vendedor ? `*${vendedor}*` : ""}${vendedor && whatsVendedor ? " — " : ""}${whatsVendedor}\nOnline Shopping`;
+    msg += `\n${vendedor ? `*${vendedor}*` : ""}${vendedor && whatsVendedor ? " — " : ""}${whatsVendedor}${nomeDaLoja() ? `\n${nomeDaLoja()}` : ""}`;
   }
 
   // Antes a mensagem ia para o número do PRÓPRIO vendedor. Agora vai para o

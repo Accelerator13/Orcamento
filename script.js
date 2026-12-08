@@ -943,7 +943,7 @@ function dispararWhatsFollowUp(idx) {
     : "os componentes de tecnologia";
 
   let msg = `Olá, *${orc.cliente}*! Tudo bem?\n\n`;
-  msg += `Aqui é o *${vendedor}*, da *Online Shopping*. 🚀\n\n`;
+  msg += `Aqui é o *${vendedor}*, da *Loja Exemplo*. 🚀\n\n`;
   msg += `Estava revisando meus orçamentos aqui no sistema e vi que o seu orçamento *${orc.numero}*, com o *${primeiroHardware}*, completou 3 dias.\n\n`;
   msg += `Como o mercado de hardware varia muito rápido, passei para avisar que consegui segurar o valor de *${orc.total}* só até hoje para você. 😉\n\n`;
 
@@ -1188,7 +1188,7 @@ function enviarWhatsApp() {
   if (linkPagamento) msg += `\n🔗 *Link para pagamento:* ${linkPagamento}\n`;
   msg += `\nQualquer dúvida, estou à disposição!`;
   if (vendedor || whatsVendedor) {
-    msg += `\n${vendedor ? `*${vendedor}*` : ""}${vendedor && whatsVendedor ? " — " : ""}${whatsVendedor}\nOnline Shopping`;
+    msg += `\n${vendedor ? `*${vendedor}*` : ""}${vendedor && whatsVendedor ? " — " : ""}${whatsVendedor}\nLoja Exemplo`;
   }
 
   // Antes a mensagem ia para o número do PRÓPRIO vendedor. Agora vai para o

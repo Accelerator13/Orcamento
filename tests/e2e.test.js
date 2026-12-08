@@ -353,3 +353,26 @@ test("painel de gestão: abas cabem na janela e busca não deixa espaço vazio",
     await p.context().close();
   }
 });
+
+test("dados da loja: editáveis, salvos no navegador e usados no PDF e no WhatsApp", async () => {
+  const p = await novaPagina();
+  await p.fill("#header-nome", "Minha Loja");
+  await p.fill("#header-cnpj", "CNPJ 11.222.333/0001-81");
+  await p.reload();
+  assert.equal(await p.inputValue("#header-nome"), "Minha Loja");
+  assert.equal(await p.inputValue("#header-cnpj"), "CNPJ 11.222.333/0001-81");
+  assert.match(await texto(p, ".signature-title"), /Responsável Comercial - Minha Loja/);
+  await escolherProduto(p, p.locator("#tabela-produtos tr").first(), "fonte 850");
+  await p.fill("#responsavel-nome", "Vendedor Teste");
+  const html = await p.evaluate(() => criarDocumentoEstatico().outerHTML);
+  assert.match(html, /Minha Loja/);
+  assert.match(html, /11\.222\.333\/0001-81/);
+  await p.evaluate(() => enviarWhatsApp());
+  const link = await p.evaluate(() => decodeURIComponent(window.__abertos.at(-1)));
+  assert.match(link, /Minha Loja$/);
+  // Sem nome de loja, não sobra traço nem linha vazia
+  await p.fill("#header-nome", "");
+  assert.equal((await texto(p, ".signature-title")).trim(), "Responsável Comercial");
+  assert.deepEqual(p.erros, []);
+  await p.context().close();
+});

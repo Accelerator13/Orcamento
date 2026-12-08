@@ -26,7 +26,8 @@ const OPCOES_PAGAMENTO = {
 
 const LIMITE_DESCONTO = 0.20; // 20%
 const STATUS = { PENDENTE: "🟡 Pendente", APROVADO: "🟢 Aprovado", CANCELADO: "🔴 Cancelado" };
-const CAMPOS_LOJA = ["header-endereco", "header-telefone", "header-site"];
+// Dados da loja no topo do orçamento: ficam salvos só neste navegador
+const CAMPOS_LOJA = ["header-nome", "header-cnpj", "header-endereco", "header-telefone", "header-site"];
 const DIAS_VALIDADE_PADRAO = 3;      // validade da proposta (dias)
 const DIAS_LEMBRETE_BACKUP = 7;      // avisa se o último backup tiver mais de 7 dias
 

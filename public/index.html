@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Sistema de orçamentos para loja de informática: catálogo, CRM, histórico, PDF, WhatsApp e gerador de mensagens com IA.">
   <meta name="robots" content="noindex, nofollow">
-  <title>Sistema de Orçamentos - Online Shopping</title>
+  <title>Sistema de Orçamentos</title>
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -55,16 +55,18 @@
     <div class="header">
       <div class="header-left">
         <label for="upload-logo" style="cursor: pointer;" title="Clique para mudar o Logo">
-          <img src="logo.png" alt="Online Shopping" id="logo-img" class="logo-imagem">
+          <img src="logo.png" alt="Logo da loja" id="logo-img" class="logo-imagem">
         </label>
         <input type="file" id="upload-logo" accept="image/*" style="display: none;" onchange="alterarLogo(this)">
       </div>
       <div class="header-right">
         <span id="num-orcamento" class="orc-badge">ORC-001</span>
         <div class="editable-contact">
-          <input type="text" id="header-endereco" value="AV. João Pinheiro, 796 - Centro" aria-label="Endereço da loja">
-          <input type="text" id="header-telefone" value="Uberlândia / Uberaba ☎ (34) 3228-0115" aria-label="Telefone da loja">
-          <input type="text" id="header-site" value="www.onlineshopping.com.br" aria-label="Site da loja">
+          <input type="text" id="header-nome" value="Loja Exemplo (fictícia)" placeholder="Nome da loja" aria-label="Nome da loja">
+          <input type="text" id="header-cnpj" value="CNPJ 00.000.000/0000-00" placeholder="CNPJ da loja" aria-label="CNPJ da loja">
+          <input type="text" id="header-endereco" value="Rua Exemplo, 123 - Centro" aria-label="Endereço da loja">
+          <input type="text" id="header-telefone" value="Uberlândia-MG ☎ (34) 0000-0000" aria-label="Telefone da loja">
+          <input type="text" id="header-site" value="www.lojaexemplo.com.br" aria-label="Site da loja">
         </div>
       </div>
     </div>
@@ -200,7 +202,7 @@
     <div class="obs-box">
       <label class="obs-label" for="obs-gerais">Observações / Condições Gerais</label>
       <textarea id="obs-gerais" rows="10">
-• Para emissão da ordem de compra, considerar nosso CNPJ 04.388.540/0004-98;
+• Para emissão da ordem de compra, considerar o CNPJ informado no topo deste orçamento;
 • Valores e prazos de entrega sujeitos a alteração de acordo com a disponibilidade no fornecedor;
 • O prazo de entrega se aplica aos itens em vermelho;
 • Itens em vermelho não aceitam devolução, pois são encomendados especialmente para a sua compra;
@@ -212,7 +214,7 @@
 
     <div class="signature-container">
       <div class="signature-line"></div>
-      <div class="signature-title">Responsável Comercial - Online Shopping</div>
+      <div class="signature-title">Responsável Comercial<span id="assinatura-loja"></span></div>
     </div>
 
   </div>
