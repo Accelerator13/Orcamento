@@ -202,7 +202,12 @@ tfoot select { padding: 4px; width: 100%; border: 1px solid #cbd5e0; border-radi
 .pdf-export .linha-encomenda .valor-estatico, .pdf-export .linha-encomenda .prod-nome { color: #c53030 !important; }
 .pdf-export .prod-nome { border: none !important; padding: 0 !important; background: transparent !important; min-height: 0 !important; }
 .pdf-export .prod-nome:empty:before { content: "" !important; }
-.pdf-export table { page-break-inside: auto; }
+.pdf-export table { page-break-inside: auto; display: table !important; width: 100% !important; overflow: visible !important; }
+.pdf-export .client-box { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.pdf-export .header { flex-direction: row !important; align-items: flex-start !important; }
+.pdf-export .header-right { text-align: right !important; width: auto !important; }
+.pdf-export .editable-contact { align-items: flex-end !important; }
+.pdf-export #orcamento-card table div.prod-nome, .pdf-export table div.prod-nome { min-width: 0 !important; }
 .pdf-export tr { page-break-inside: avoid; }
 
 /* ==========================================================================
@@ -293,7 +298,7 @@ tfoot select { padding: 4px; width: 100%; border: 1px solid #cbd5e0; border-radi
 .tabela-atalhos td:first-child { white-space: nowrap; width: 45%; }
 kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border-bottom-width: 2px; border-radius: 4px; background: #f7fafc; font-family: inherit; font-size: 12px; font-weight: 600; }
 
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
   .linha-acoes-itens { flex-direction: column; }
   .btn-kits { width: 100%; padding: 12px; }
   .menu-kits { left: 0; right: auto; width: 100%; }
@@ -373,12 +378,38 @@ kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border
   .no-print { display: none !important; }
   body { background-color: #ffffff !important; color: #000000 !important; padding: 0; }
   .card { box-shadow: none !important; border: none !important; padding: 0; width: 100% !important; max-width: 100% !important; }
-  .layout-cupom { max-width: 80mm !important; width: 80mm !important; font-size: 10px !important; border: none !important; padding: 0 !important; }
+  .layout-cupom { max-width: 100% !important; width: 100% !important; font-size: 10px !important; border: none !important; padding: 0 !important; }
+  /* Cupom 80mm: só ITEM, QTD e SUBTOTAL (o valor unitário e a observação não
+     cabem na bobina). Larguras fixas para o nome do produto quebrar por
+     palavras, e não letra por letra. */
+  .layout-cupom table { table-layout: fixed !important; width: 100% !important; display: table !important; }
+  .layout-cupom table th:nth-child(3), .layout-cupom table tbody td:nth-child(3) { display: none !important; }
+  .layout-cupom thead th:nth-child(1) { width: 56% !important; }
+  .layout-cupom thead th:nth-child(2) { width: 12% !important; }
+  .layout-cupom thead th:nth-child(5) { width: 32% !important; }
+  .layout-cupom table th, .layout-cupom table td { font-size: 9.5px !important; padding: 3px 2px !important; word-break: normal; overflow-wrap: break-word; }
+  .layout-cupom table div.prod-nome { min-width: 0 !important; font-size: 9.5px !important; line-height: 1.25 !important; }
+  .layout-cupom .qtd-input { width: 100% !important; font-size: 9.5px !important; padding: 0 !important; }
+  .layout-cupom tfoot td.val { white-space: normal; }
+  .layout-cupom tfoot select, .layout-cupom tfoot input { width: 100% !important; font-size: 9px !important; padding: 0 !important; text-align: right; }
+  .layout-cupom .big { font-size: 12px !important; }
+  .layout-cupom .client-box { padding: 6px !important; gap: 4px !important; margin: 6px 0 !important; }
+  .layout-cupom .client-box input { font-size: 10px !important; }
+  .layout-cupom .obs-box textarea { font-size: 8.5px !important; }
+  .layout-cupom .texto-obs-impressao { font-size: 8.5px; }
+  .layout-cupom .texto-do-select-impressao { font-size: 9px; text-align: right; }
+  .layout-cupom #parcelas-detalhe { font-size: 8px !important; text-align: right !important; }
   input, textarea, select { border: none !important; background: transparent !important; color: #000000 !important; padding: 4px 0; -webkit-appearance: none; }
   table div.prod-nome { border: none !important; background: transparent !important; padding: 0 !important; display: block !important; }
   th { background-color: #f1f5f9 !important; color: #000000 !important; border-bottom: 2px solid #cbd5e0 !important; }
   .card input { max-width: 100%; }
   input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+  .vazio-na-impressao { display: none !important; }
+  .oculto-na-impressao { display: none !important; }
+  .texto-do-select-impressao { display: block; font-size: 11px; font-weight: 600; text-align: center; white-space: normal; line-height: 1.3; }
+  .texto-obs-impressao { white-space: pre-wrap; font-size: 10.5px; line-height: 1.4; color: #2d3748; padding: 4px 0; }
+  /* A tabela nunca rola na impressão: sempre cabe na largura da folha */
+  #orcamento-card table { display: table !important; width: 100% !important; overflow: visible !important; }
   .input-rodape { border: none !important; }
   /* Campos vazios não imprimem o texto de exemplo (placeholder) */
   input::placeholder, textarea::placeholder { color: transparent !important; }
@@ -388,11 +419,25 @@ kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border
   .linha-encomenda input, .linha-encomenda div.prod-nome { color: #c53030 !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-  /* Evita que nome do cliente, CNPJ, endereço etc. fiquem cortados:
-     inputs de texto não quebram linha, então damos a linha inteira pra cada
-     campo em vez de dividir em 3 colunas apertadas. */
-  .layout-a4 .client-box { grid-template-columns: 1fr !important; gap: 6px !important; }
-  .layout-a4 .client-box .field { grid-column: 1 / -1 !important; }
+  /* Dados do cliente em 3 colunas (economiza espaço na folha). Os campos
+     que podem ser compridos — nome/razão social e link de pagamento — ficam
+     com a linha inteira para não serem cortados. */
+  .layout-a4 .client-box { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px 14px !important; }
+  .layout-a4 .client-box .field { grid-column: auto !important; }
+  .layout-a4 .client-box .field:has(#cliente-nome),
+  .layout-a4 .client-box .field:has(#link-pagamento-input) { grid-column: 1 / -1 !important; }
+  .layout-a4 .client-box label { font-size: 9px !important; }
+  .layout-a4 .client-box input { font-size: 12.5px !important; }
+
+  /* Mais espaço para o nome do produto (antes quebrava em 4 linhas) */
+  #orcamento-card.layout-a4 thead th:nth-child(1) { width: 37% !important; }
+  #orcamento-card.layout-a4 thead th:nth-child(2) { width: 7% !important; }
+  #orcamento-card.layout-a4 thead th:nth-child(3) { width: 13% !important; }
+  #orcamento-card.layout-a4 thead th:nth-child(4) { width: 21% !important; }
+  #orcamento-card.layout-a4 thead th:nth-child(5) { width: 22% !important; }
+  #orcamento-card.layout-a4 .valor-unitario, #orcamento-card.layout-a4 .prod-obs { width: 100% !important; }
+  #orcamento-card.layout-a4 .prod-obs { font-size: 12px !important; }
+  .layout-a4 table div.prod-nome { min-width: 0 !important; font-size: 12px !important; line-height: 1.3 !important; }
   .layout-a4 .editable-contact { align-items: flex-start !important; }
   .layout-a4 .editable-contact input { text-align: left !important; }
 
@@ -417,7 +462,7 @@ kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border
 }
 
 /* --- RESPONSIVIDADE COMPLETA (ZONA MOBILE) --- */
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
     /* 1. Força a barra superior a quebrar em linhas (Layout de Blocos) */
     .topbar {
         display: flex !important;

@@ -145,6 +145,44 @@ test("impressão: barra de botões volta depois de imprimir", async () => {
   await p.context().close();
 });
 
+test("impressão A4: tabela não corta e orçamento com 5 itens cabe em 1 página", async () => {
+  const p = await novaPagina();
+  await p.click("#btn-kits");
+  await p.locator(".menu-kit-usar", { hasText: "PC Gamer de entrada" }).click();
+  await p.fill("#cliente-nome", "Cliente Teste Impressão");
+  await p.evaluate(() => prepararImpressao());
+  // Mesma largura de uma folha A4 (abaixo do limite do layout de celular)
+  await p.emulateMedia({ media: "print" });
+  await p.setViewportSize({ width: 718, height: 1000 });
+  const tabela = await p.evaluate(() => {
+    const t = document.querySelector("#orcamento-card table");
+    return { display: getComputedStyle(t).display, cabe: t.scrollWidth <= t.parentElement.clientWidth + 1 };
+  });
+  assert.equal(tabela.display, "table", "o layout de celular não pode valer na impressão");
+  assert.ok(tabela.cabe, "a tabela não pode passar da largura da folha");
+  const pdf = await p.pdf({ format: "A4", margin: { top: "10mm", bottom: "10mm", left: "12mm", right: "12mm" } });
+  const paginas = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  assert.equal(paginas, 1);
+  await p.emulateMedia({ media: "screen" });
+  await p.evaluate(() => restaurarAposImpressao());
+  assert.ok(await p.locator("#cond-pag").isVisible(), "campos voltam ao normal depois de imprimir");
+  assert.equal(await p.locator(".texto-do-select-impressao, .texto-obs-impressao").count(), 0);
+  await p.context().close();
+});
+
+test("impressão cupom 80mm: rodapé alinhado às colunas visíveis", async () => {
+  const p = await novaPagina();
+  await p.click("#btn-layout-print");
+  assert.equal(await p.$eval("#orcamento-card tfoot td[colspan]", td => td.colSpan), 3);
+  await p.evaluate(() => prepararImpressao());
+  assert.equal(await p.$eval("#orcamento-card tfoot td[colspan]", td => td.colSpan), 2);
+  await p.evaluate(() => restaurarAposImpressao());
+  assert.equal(await p.$eval("#orcamento-card tfoot td[colspan]", td => td.colSpan), 3);
+  await p.click("#btn-layout-print");
+  assert.equal(await p.$eval("#orcamento-card tfoot td[colspan]", td => td.colSpan), 4);
+  await p.context().close();
+});
+
 test("PDF: documento limpo, salvo no histórico, modo escuro preservado", async () => {
   const p = await novaPagina();
   await escolherProduto(p, p.locator("#tabela-produtos tr").first(), "fonte 850");

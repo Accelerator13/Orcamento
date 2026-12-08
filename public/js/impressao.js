@@ -33,11 +33,50 @@ function prepararImpressao() {
     el.dataset.displayOriginal = el.style.display || "";
     el.style.setProperty("display", "none", "important");
   });
+
+  // Campos do cliente em branco não vão para o papel (igual ao PDF): sem
+  // isso, os rótulos vazios ocupavam espaço e empurravam o orçamento para a
+  // 2ª página. Se todos estiverem vazios, a caixa inteira some.
+  let algumPreenchido = false;
+  document.querySelectorAll(".client-box .field").forEach(campo => {
+    const input = campo.querySelector("input");
+    const vazio = !input || !input.value.trim();
+    campo.classList.toggle("vazio-na-impressao", vazio);
+    if (!vazio) algumPreenchido = true;
+  });
+  document.querySelector(".client-box").classList.toggle("vazio-na-impressao", !algumPreenchido);
+
+  if (document.getElementById("orcamento-card").classList.contains("layout-cupom")) definirColspanRodape(2);
+
+  // <select> não quebra linha e cortava "À vista (Dinheiro / Pix)": no papel,
+  // mostramos o texto da opção escolhida no lugar do campo.
+  document.querySelectorAll("#orcamento-card select").forEach(sel => {
+    if (sel.closest(".no-print")) return;
+    const texto = document.createElement("span");
+    texto.className = "texto-do-select-impressao";
+    texto.textContent = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : "";
+    sel.insertAdjacentElement("afterend", texto);
+    sel.classList.add("oculto-na-impressao");
+  });
+
+  // Observações: no papel vira texto comum, que ocupa exatamente as linhas
+  // necessárias (a caixa de texto tem altura fixa e cortava o final no cupom)
+  const obs = document.getElementById("obs-gerais");
+  const textoObs = document.createElement("div");
+  textoObs.className = "texto-obs-impressao";
+  textoObs.textContent = obs.value;
+  obs.insertAdjacentElement("afterend", textoObs);
+  obs.classList.add("oculto-na-impressao");
 }
 
 function restaurarAposImpressao() {
   if (!impressaoPreparada) return;
   impressaoPreparada = false;
+
+  document.querySelectorAll(".vazio-na-impressao").forEach(el => el.classList.remove("vazio-na-impressao"));
+  definirColspanRodape(colspanDaTela());
+  document.querySelectorAll(".texto-do-select-impressao, .texto-obs-impressao").forEach(el => el.remove());
+  document.querySelectorAll(".oculto-na-impressao").forEach(el => el.classList.remove("oculto-na-impressao"));
 
   CAMPOS_QUE_PODEM_CORTAR.forEach(id => {
     const el = document.getElementById(id);
@@ -75,6 +114,20 @@ function aplicarTamanhoDePagina(layout) {
     : "@media print { @page { size: A4; margin: 10mm 12mm; } }";
 }
 
+// A célula do rótulo no rodapé (Subtotal, Total...) precisa ocupar
+// exatamente as colunas visíveis antes da coluna SUBTOTAL. Se ocupar a mais,
+// o valor é empurrado para fora da tabela (era o que quebrava o cupom).
+//   A4: ITEM, QTD, VALOR, OBS          → 4
+//   Cupom na tela: ITEM, QTD, VALOR    → 3
+//   Cupom no papel: ITEM, QTD          → 2
+function definirColspanRodape(colunas) {
+  document.querySelectorAll("#orcamento-card tfoot td[colspan]").forEach(td => { td.colSpan = colunas; });
+}
+
+function colspanDaTela() {
+  return document.getElementById("orcamento-card").classList.contains("layout-cupom") ? 3 : 4;
+}
+
 function aplicarLayoutImpressao(layout) {
   const card = document.getElementById("orcamento-card");
   const btn = document.getElementById("btn-layout-print");
@@ -83,6 +136,7 @@ function aplicarLayoutImpressao(layout) {
   card.classList.toggle("layout-a4", !cupom);
   btn.textContent = cupom ? "🖨️ Layout: Cupom 80mm" : "📄 Layout: A4";
   aplicarTamanhoDePagina(layout);
+  definirColspanRodape(colspanDaTela());
 }
 
 function alternarLayoutImpressao() {
