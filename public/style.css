@@ -47,7 +47,7 @@ body.modal-aberto { overflow: hidden; }
 /* COMPONENTES DE CADASTRO INLINE */
 .cadastro-inline-box { background: #f7fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
 .cadastro-inline-box h4 { margin: 0 0 10px 0; font-size: 13px; text-transform: uppercase; color: #4a5568; }
-.cadastro-inputs { display: flex; gap: 10px; }
+.cadastro-inputs { display: flex; flex-wrap: wrap; gap: 10px; } /* em telas médias, os campos passam para a linha de baixo */
 .cadastro-inputs input { padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 13px; }
 .cadastro-inputs input:nth-child(1) { flex-grow: 2; }
 .cadastro-inputs input:nth-child(2) { flex-grow: 1; }
@@ -158,6 +158,10 @@ tfoot select { padding: 4px; width: 100%; border: 1px solid #cbd5e0; border-radi
 .modal-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #cbd5e0; padding-bottom: 0; margin-bottom: 15px; }
 .close-modal { font-size: 24px; font-weight: bold; cursor: pointer; color: #a0aec0; padding: 0 4px 5px 4px; background: none; border: none; line-height: 1; font-family: inherit; }
 .close-modal:hover { color: #4a5568; }
+#modal-gestao .modal-body { overflow-x: auto; } /* se faltar espaço, só a tabela rola para o lado */
+#modal-gestao .table-historico { margin-top: 0; }
+#lista-catalogo-corpo td:first-child input { min-width: 230px; } /* o nome do produto não pode sumir */
+#lista-catalogo-corpo td.right { white-space: nowrap; } /* "R$" e o valor na mesma linha */
 .table-historico { width: 100%; font-size: 13px; border-collapse: collapse; }
 .table-historico th { background: #f7fafc; padding: 10px; }
 .table-historico td { padding: 10px; border-bottom: 1px solid #edf2f7; background: none; }
@@ -527,6 +531,7 @@ kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border
     .desconto-row { width: auto; flex-wrap: wrap; }
     .editable-contact input { width: 100%; max-width: 290px; }
     .historico-controls { align-items: stretch; flex-direction: column; }
+    .filtros-historico { flex: none; } /* em coluna, os 320px de base viravam altura (espaço vazio) */
     #busca-historico { width: 100%; box-sizing: border-box; }
     .backup-actions { flex-wrap: wrap; }
     .cadastro-inputs { flex-direction: column; }

@@ -338,3 +338,18 @@ test("celular: montador e demais janelas cabem na tela", async () => {
     await p.context().close();
   }
 });
+
+test("painel de gestão: abas cabem na janela e busca não deixa espaço vazio", async () => {
+  for (const largura of [390, 769, 900, 1024, 1280]) {
+    const p = await novaPagina({ largura, url: "?demo=1" });
+    await p.evaluate(() => abrirModalGestao());
+    const alturaFiltros = await p.$eval(".filtros-historico", el => el.offsetHeight);
+    assert.ok(alturaFiltros <= 100, `filtros com ${alturaFiltros}px de altura em ${largura}px`);
+    for (const aba of ["tab-dash", "tab-catalogo", "tab-crm", "tab-relatorios"]) {
+      await p.evaluate(a => mudarAbaGestao(a), aba);
+      const sobra = await p.$eval("#modal-gestao .modal-content", el => el.scrollWidth - el.clientWidth);
+      assert.ok(sobra <= 0, `${aba} passa da janela em ${largura}px`);
+    }
+    await p.context().close();
+  }
+});
