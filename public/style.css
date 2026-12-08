@@ -303,7 +303,9 @@ kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border
   .btn-kits { width: 100%; padding: 12px; }
   .menu-kits { left: 0; right: auto; width: 100%; }
   .margem-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .montador-corpo, .relatorio-grid { grid-template-columns: 1fr; }
+  /* minmax(0, ...) deixa a coluna encolher: com "1fr" puro, um nome de produto
+     comprido no <select> empurrava o montador para fora da tela */
+  .montador-corpo, .relatorio-grid { grid-template-columns: minmax(0, 1fr); }
   .montador-resumo { position: static; }
 }
 
@@ -506,6 +508,7 @@ kbd { display: inline-block; padding: 2px 7px; border: 1px solid #cbd5e0; border
 
     .modal-content,
     #modal-ia .modal-content {
+        box-sizing: border-box !important; /* a largura já inclui o padding */
         width: calc(100% - 20px) !important;
         max-width: none !important;
         margin: 10px auto !important;

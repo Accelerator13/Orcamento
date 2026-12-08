@@ -317,3 +317,24 @@ test("celular: sem rolagem lateral", async () => {
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390);
   await p.context().close();
 });
+
+test("celular: montador e demais janelas cabem na tela", async () => {
+  for (const largura of [320, 390, 480, 768]) {
+    const p = await novaPagina({ largura, url: "?demo=1" });
+    const conferir = async (id) => {
+      const medida = await p.$eval(`#${id} .modal-content`, el => ({
+        direita: el.getBoundingClientRect().right, tela: window.innerWidth, sobra: el.scrollWidth - el.clientWidth
+      }));
+      assert.ok(medida.direita <= medida.tela, `${id} passa da borda em ${largura}px`);
+      assert.ok(medida.sobra <= 0, `${id} corta o conteúdo em ${largura}px`);
+    };
+    await p.evaluate(() => abrirMontador());
+    await escolherOpcao(p, "#montador-cpu", /Ryzen 5 7600 /);
+    await conferir("modal-montador");
+    await p.evaluate(() => { fecharMontador(); abrirGeradorIA(); });
+    await conferir("modal-ia");
+    await p.evaluate(() => { fecharGeradorIA(); abrirModalGestao(); mudarAbaGestao("tab-relatorios"); });
+    await conferir("modal-gestao");
+    await p.context().close();
+  }
+});
