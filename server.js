@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const { gerarMensagem, MODELO_PADRAO } = require("./lib/gerar-mensagem");
+const { criarLimitador } = require("./lib/protecao");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -31,34 +32,22 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, "public"), { dotfiles: "ignore", index: "index.html" }));
 
 // Limite simples de uso da IA por IP, para ninguém gastar a cota da chave
-// clicando sem parar (ou com um script).
-const LIMITE_REQUISICOES = 10;
+// clicando sem parar (ou com um script). A regra fica em lib/protecao.js e é
+// a mesma usada pela função da Netlify.
 const JANELA_MS = 60 * 1000;
-const usoPorIp = new Map();
+const limitador = criarLimitador({ limite: 10, janelaMs: JANELA_MS });
 
 function limitarUsoIA(req, res, next) {
-  const agora = Date.now();
-  const ip = req.ip || "desconhecido";
-  const registro = usoPorIp.get(ip);
-  if (!registro || agora - registro.inicio > JANELA_MS) {
-    usoPorIp.set(ip, { inicio: agora, total: 1 });
-    return next();
-  }
-  registro.total++;
-  if (registro.total > LIMITE_REQUISICOES) {
-    res.setHeader("Retry-After", Math.ceil((registro.inicio + JANELA_MS - agora) / 1000));
+  const resultado = limitador.verificar(req.ip);
+  if (!resultado.permitido) {
+    res.setHeader("Retry-After", resultado.tentarEmSegundos);
     return res.status(429).json({ erro: "Muitas solicitações seguidas. Aguarde um minuto e tente de novo." });
   }
   next();
 }
 
-// Limpa registros antigos para o Map não crescer para sempre.
-setInterval(() => {
-  const agora = Date.now();
-  for (const [ip, registro] of usoPorIp) {
-    if (agora - registro.inicio > JANELA_MS) usoPorIp.delete(ip);
-  }
-}, JANELA_MS).unref();
+// Limpa registros antigos para a memória não crescer para sempre.
+setInterval(() => limitador.limparAntigos(Date.now()), JANELA_MS).unref();
 
 app.post("/api/gerar-mensagem", limitarUsoIA, async (req, res) => {
   const resultado = await gerarMensagem(req.body, { apiKey: GEMINI_API_KEY, modelo: GEMINI_MODEL });

@@ -122,7 +122,7 @@ npx playwright install chromium   # só na primeira vez
 npm run test:e2e              # abre o sistema num navegador e testa como um vendedor
 ```
 
-Os dois rodam sozinhos no GitHub a cada push (aba **Actions**).
+Os dois rodam sozinhos no GitHub a cada push (aba **Actions**). O Gemini nunca é chamado de verdade nos testes: nos testes do servidor a função recebe um `fetch` falso, e nos testes do navegador o endpoint `/api/gerar-mensagem` é interceptado com `page.route`, então nenhuma cota da API é gasta.
 
 ### Instalar como aplicativo
 
@@ -198,6 +198,7 @@ Produtos com o mesmo nome são **atualizados** (preço e estoque); os demais sã
 │   ├── manifest.webmanifest
 │   └── icons/
 ├── lib/gerar-mensagem.js  lógica da IA (usada pelo servidor e pela Netlify)
+├── lib/protecao.js        limite por IP e checagem de origem do endpoint da IA
 ├── netlify/functions/     função serverless da IA
 ├── server.js              servidor local (Express)
 ├── server.test.js         testes do servidor
@@ -209,7 +210,9 @@ Produtos com o mesmo nome são **atualizados** (preço e estoque); os demais sã
 ## 🔒 Segurança
 
 - A chave da IA fica só no servidor (`.env` local ou variável de ambiente na Netlify)
-- Limite de 10 pedidos por minuto por IP no servidor local
+- Limite de 10 pedidos por minuto por IP, no servidor local e na função da Netlify (`lib/protecao.js`). Na Netlify a contagem fica na memória da função, então é uma primeira barreira; para um limite rígido seria preciso guardar a contagem fora dela (ex.: Redis).
+- A função da Netlify só aceita chamadas feitas pelo navegador a partir do próprio site: pedidos com `Origin` de outro domínio recebem 403
+- Entrada validada antes de chegar à IA: objetivo de até 300 caracteres e tom só da lista permitida (evita *prompt injection* pelo campo de tom)
 - Todo texto vindo do usuário ou de backups é escapado antes de ir para a tela (proteção contra XSS)
 - O servidor expõe apenas a pasta `public/`
 

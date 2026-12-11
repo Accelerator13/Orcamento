@@ -301,6 +301,55 @@ test("atalhos de teclado", async () => {
   await p.context().close();
 });
 
+test("gerador IA: envia objetivo e tom ao servidor e mostra o texto gerado", async () => {
+  const p = await novaPagina();
+  const pedidos = [];
+  // O Gemini nunca é chamado de verdade: interceptamos o nosso próprio endpoint
+  await p.route("**/api/gerar-mensagem", async rota => {
+    pedidos.push(rota.request().postDataJSON());
+    await rota.fulfill({ json: { texto: "*SSD em promoção* 🚀 Garanta o seu hoje!" } });
+  });
+  await p.click('button[aria-label="Abrir gerador de mensagens com IA"]');
+  await p.fill("#ia-objetivo", "Oferecer SSD com desconto");
+  await p.selectOption("#ia-tom", "urgente e focado em escassez");
+  await p.click("#btn-gerar-ia");
+  await p.waitForFunction(() => document.getElementById("ia-resultado").value.includes("SSD em promoção"));
+
+  assert.deepEqual(pedidos, [{ objetivo: "Oferecer SSD com desconto", tom: "urgente e focado em escassez" }]);
+  assert.equal(await p.isEnabled("#btn-gerar-ia"), true, "botão volta a funcionar");
+  assert.equal(await p.getAttribute("#btn-gerar-ia", "aria-busy"), null);
+  assert.deepEqual(p.erros, []);
+  await p.context().close();
+});
+
+test("gerador IA: mostra o erro do servidor (ex.: limite de uso) sem travar o botão", async () => {
+  const p = await novaPagina();
+  await p.route("**/api/gerar-mensagem", rota => rota.fulfill({
+    status: 429,
+    json: { erro: "Muitas solicitações seguidas. Aguarde um minuto e tente de novo." }
+  }));
+  await p.click('button[aria-label="Abrir gerador de mensagens com IA"]');
+  await p.fill("#ia-objetivo", "Cobrar cliente");
+  await p.click("#btn-gerar-ia");
+  await p.waitForFunction(() => document.getElementById("ia-resultado").value.startsWith("Erro:"));
+
+  assert.match(await p.inputValue("#ia-resultado"), /Muitas solicitações seguidas/);
+  assert.equal(await p.isEnabled("#btn-gerar-ia"), true);
+  await p.context().close();
+});
+
+test("gerador IA: objetivo vazio não chama o servidor", async () => {
+  const p = await novaPagina();
+  let chamou = false;
+  await p.route("**/api/gerar-mensagem", rota => { chamou = true; return rota.abort(); });
+  await p.click('button[aria-label="Abrir gerador de mensagens com IA"]');
+  await p.click("#btn-gerar-ia");
+  await p.waitForTimeout(200);
+  assert.equal(chamou, false);
+  assert.ok(p.dialogos.some(d => /objetivo/i.test(d)), "avisa que falta o objetivo");
+  await p.context().close();
+});
+
 test("PWA: manifesto e service worker acessíveis", async () => {
   const p = await novaPagina();
   const manifesto = await p.evaluate(() => fetch("manifest.webmanifest").then(r => r.json()));
