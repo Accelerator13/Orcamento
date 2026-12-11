@@ -168,3 +168,58 @@ test("função Netlify: gera mensagem com a chave das variáveis de ambiente", a
     if (chaveOriginal === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = chaveOriginal;
   }
 });
+
+// --------------------------------------------------------------------------
+// Proteções do endpoint (lib/protecao.js): limite por IP e origem
+// --------------------------------------------------------------------------
+const { criarLimitador, origemPermitida, origensDaNetlify } = require("./lib/protecao");
+
+test("limitador: bloqueia acima do limite e libera na janela seguinte", () => {
+  const limitador = criarLimitador({ limite: 3, janelaMs: 1000 });
+  for (let i = 0; i < 3; i++) assert.equal(limitador.verificar("1.1.1.1", 0).permitido, true);
+  const bloqueado = limitador.verificar("1.1.1.1", 400);
+  assert.equal(bloqueado.permitido, false);
+  assert.equal(bloqueado.tentarEmSegundos, 1);
+  assert.equal(limitador.verificar("2.2.2.2", 400).permitido, true, "outro IP não é afetado");
+  assert.equal(limitador.verificar("1.1.1.1", 1500).permitido, true, "nova janela libera de novo");
+});
+
+test("limitador: limpa IPs antigos", () => {
+  const limitador = criarLimitador({ limite: 1, janelaMs: 1000 });
+  limitador.verificar("a", 0);
+  limitador.verificar("b", 0);
+  limitador.limparAntigos(5000);
+  assert.equal(limitador.tamanho(), 0);
+});
+
+test("origem: aceita o próprio site, recusa outros e ignora pedidos sem Origin", () => {
+  const permitidas = ["https://meu-site.netlify.app/"];
+  assert.equal(origemPermitida("https://meu-site.netlify.app", permitidas), true);
+  assert.equal(origemPermitida("https://site-malicioso.com", permitidas), false);
+  assert.equal(origemPermitida("https://meu-site.netlify.app.golpe.com", permitidas), false);
+  assert.equal(origemPermitida("null", permitidas), false);
+  assert.equal(origemPermitida(undefined, permitidas), true);
+  assert.equal(origemPermitida("https://qualquer.com", []), true, "sem configuração não bloqueia o próprio site");
+  assert.deepEqual(origensDaNetlify({ URL: "https://a.app", DEPLOY_PRIME_URL: "https://b.app" }), ["https://a.app", "https://b.app"]);
+});
+
+test("função Netlify: recusa outra origem (403) e limita por IP (429)", async () => {
+  const urlOriginal = process.env.URL;
+  process.env.URL = "https://meu-site.netlify.app";
+  try {
+    const deFora = await handler({ httpMethod: "POST", headers: { origin: "https://site-malicioso.com" }, body: JSON.stringify(PEDIDO_OK) });
+    assert.equal(deFora.statusCode, 403);
+
+    // Pedidos com tom inválido não chamam o Gemini, mas contam no limite
+    const pedido = { httpMethod: "POST", headers: { origin: "https://meu-site.netlify.app", "x-nf-client-connection-ip": "9.9.9.9" }, body: JSON.stringify({ objetivo: "x", tom: "outro" }) };
+    for (let i = 0; i < 10; i++) assert.equal((await handler(pedido)).statusCode, 400);
+    const excesso = await handler(pedido);
+    assert.equal(excesso.statusCode, 429);
+    assert.ok(Number(excesso.headers["Retry-After"]) > 0);
+
+    const outroIp = await handler({ ...pedido, headers: { ...pedido.headers, "x-nf-client-connection-ip": "8.8.8.8" } });
+    assert.equal(outroIp.statusCode, 400, "outro visitante continua podendo usar");
+  } finally {
+    if (urlOriginal === undefined) delete process.env.URL; else process.env.URL = urlOriginal;
+  }
+});
