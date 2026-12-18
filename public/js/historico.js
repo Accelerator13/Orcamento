@@ -47,7 +47,12 @@ function atualizarAssinaturaDaLoja() {
 }
 
 function carregarDadosDaLoja() {
-  const loja = lerArmazenamento("orc_dados_loja", null);
+  let loja = lerArmazenamento("orc_dados_loja", null);
+  // Dados da antiga loja fictícia salvos no navegador: descarta e volta ao padrão
+  if (loja && typeof loja === "object" && JSON.stringify(loja).includes("Exemplo")) {
+    removerArmazenamento("orc_dados_loja");
+    loja = null;
+  }
   if (loja && typeof loja === "object") {
     CAMPOS_LOJA.forEach(id => { if (typeof loja[id] === "string") definirCampo(id, loja[id]); });
   }
